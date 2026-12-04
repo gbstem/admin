@@ -40,5 +40,6 @@ yarn-error.log*
 
 # Cypress
 cypress/screenshots
+/cypress/downloads
 cypress/logs
 .email-preview/

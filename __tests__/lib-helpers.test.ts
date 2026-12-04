@@ -67,7 +67,7 @@ const mockAuth = {
   currentUser: null,
 }
 jest.mock('firebase/auth', () => ({
-  getAuth: jest.fn(() => mockAuth),
+  initializeAuth: jest.fn(() => mockAuth),
   onAuthStateChanged: jest.fn((_authObj: any, callback: any) => {
     authStateChangedCallback = callback
     return jest.fn() // unsubscribe

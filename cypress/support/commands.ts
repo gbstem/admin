@@ -263,6 +263,15 @@ Cypress.Commands.add(
   },
 )
 
+// Reads a download link's blob: URL with Cypress's own fetch: the page's Content-Security-Policy
+// rightly refuses to let the page fetch it.
+Cypress.Commands.add('readBlobText', (url: string) =>
+  cy.wrap(
+    fetch(url).then((res) => res.text()),
+    { log: false },
+  ),
+)
+
 Cypress.Commands.add('parseCsv', (csvText: string) => {
   const parsed = Papa.parse<string[]>(csvText, {
     skipEmptyLines: true,
