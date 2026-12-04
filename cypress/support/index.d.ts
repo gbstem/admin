@@ -8,6 +8,9 @@ declare namespace Cypress {
       },
     ): Chainable<any>
     signOutViaUi(): Chainable<any>
+    expectCspViolation(pattern: RegExp): Chainable<void>
+    cspViolations(): Chainable<string[]>
+    readBlobText(url: string): Chainable<string>
     fillInput(selector: string, text: string): Chainable<any>
     setFieldValue(selector: string, value: string): Chainable<any>
     submitSearch(term: string): Chainable<any>

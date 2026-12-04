@@ -104,9 +104,7 @@ describe('Section D: Instructor Applications Management', () => {
       .should('have.attr', 'href')
       .and('include', 'blob:')
       .then((href) => {
-        cy.window().then((win) => {
-          return win.fetch(href).then((res: Response) => res.text())
-        })
+        cy.readBlobText(String(href))
       })
       .then((text) => {
         cy.parseCsv(text).then((parsedRows) => {

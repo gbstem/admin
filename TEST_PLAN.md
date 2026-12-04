@@ -665,3 +665,22 @@ This section verifies that users with the `"reviewer"` role have correct read an
   2. Try to change the **Bypass Age Limits?** checkbox or edit registration details.
 - **Expected Results (Assertions)**:
   - They get a permission denied modal dialog.
+
+---
+
+### Section P: Security Headers
+
+**Note**: `cypress/support/e2e.ts` also fails every test in the suite that triggers a Content-Security-Policy violation, and `cypress.config.ts` stops Cypress from stripping the policy.
+
+#### Test Case: Verify Security Headers and Script Blocking
+
+- **Description**: Pages carry the headers from `src/lib/shared/securityHeaders.ts`, every script carries that response's nonce, and an injected script doesn't run.
+- **Steps**:
+  1. Request `/signin` and inspect the response headers and `<script>` tags.
+  2. On `/signin`, add an `<img>` with an `onerror` handler from the browser console.
+  3. Sign in as an admin, open `/applications` and click **Download**.
+- **Expected Results (Assertions)**:
+  - The response carries a `Content-Security-Policy` with a script nonce, `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Content-Type-Options: nosniff`.
+  - Every `<script>` tag carries the nonce.
+  - The injected handler is blocked and never runs.
+  - The CSV file downloads.

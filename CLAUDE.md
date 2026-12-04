@@ -15,6 +15,10 @@ Admin and portal share one Firebase project, one Firestore database and one `fir
 - `locals.user` is populated in `src/hooks.server.ts` from the `__session` cookie via `adminAuth.verifySessionCookie`; only `admin`/`reviewer` custom-claim roles are accepted — everyone else is redirected to `portal.gbstem.org`.
 - **New protected page → put it under `src/routes/(signedIn)/(emailVerified)/<name>/+page.svelte`.** Don't add manual auth checks; the layout hierarchy already gates it.
 
+## Security headers live in `src/lib/shared/securityHeaders.ts`
+
+SvelteKit sends a Content-Security-Policy with a fresh script nonce on every page (`vite.config.js`); `hooks.server.ts` sends the other headers. A new third-party script, font, image, frame or API, or a browser feature such as the camera or clipboard read, must be allowed there first. Cypress fails any test that triggers a violation. Initialize Firebase Auth with `initializeAuth`, not `getAuth()`, which loads scripts from Google for popup sign-in.
+
 ## Svelte 5 runes, callback props, snippets
 
 - Runes mode throughout: `$props()`/`$state`/`$derived`/`$bindable`. `$effect` is for side effects only. **A value derived from other state uses `$derived`/`$derived.by`, never an `$effect` that copies one piece of state into another** (the guard-variable hack this codebase spent real effort removing).

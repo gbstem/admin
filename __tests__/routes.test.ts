@@ -1507,6 +1507,7 @@ describe('api/resolveEmails', () => {
 })
 
 describe('hooks.server.ts handle', () => {
+  const resolved = { headers: { set: jest.fn() } }
   let event: any
   let resolve: any
 
@@ -1517,7 +1518,7 @@ describe('hooks.server.ts handle', () => {
       },
       locals: {},
     }
-    resolve = jest.fn().mockResolvedValue('resolved-response')
+    resolve = jest.fn().mockResolvedValue(resolved)
   })
 
   it('resolves handle successfully for admin', async () => {
@@ -1531,7 +1532,7 @@ describe('hooks.server.ts handle', () => {
     })
 
     const res = await handle({ event, resolve } as any)
-    expect(res).toBe('resolved-response')
+    expect(res).toBe(resolved)
     expect(event.locals.user).toEqual({
       uid: 'uid123',
       email: 'admin@test.com',
@@ -1565,7 +1566,7 @@ describe('hooks.server.ts handle', () => {
     )
 
     const res = await handle({ event, resolve } as any)
-    expect(res).toBe('resolved-response')
+    expect(res).toBe(resolved)
     expect(event.locals.user).toBeNull()
   })
 })

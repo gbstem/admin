@@ -3,11 +3,17 @@ import adapter from '@sveltejs/adapter-vercel'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import { sveltekit } from '@sveltejs/kit/vite'
 import tailwindcss from '@tailwindcss/vite'
+import { cspDirectives } from './src/lib/shared/securityHeaders.ts'
 
-/** @type {import('vite').UserConfig} */
-const config = {
+/** @type {import('vite').UserConfigFnObject} */
+const config = ({ command, isPreview }) => ({
   plugins: [
     sveltekit({
+      // The Content-Security-Policy: see src/lib/shared/securityHeaders.ts.
+      csp: {
+        mode: 'nonce',
+        directives: cspDirectives(command === 'serve' && !isPreview),
+      },
       // Consult https://kit.svelte.dev/docs/integrations#preprocessors
       // for more information about preprocessors
       preprocess: vitePreprocess(),
@@ -38,6 +44,6 @@ const config = {
     },
   },
   server: { watch: { ignored: ['**/__tests__/**', '**/cypress/**'] } },
-}
+})
 
 export default config

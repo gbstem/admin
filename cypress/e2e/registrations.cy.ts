@@ -91,9 +91,7 @@ describe('Section G: Pre-Registrations Directory', () => {
       .should('have.attr', 'href')
       .and('include', 'blob:')
       .then((href) => {
-        cy.window().then((win) => {
-          return win.fetch(href).then((res: Response) => res.text())
-        })
+        cy.readBlobText(String(href))
       })
       .then((text) => {
         cy.parseCsv(text).then((parsedRows) => {
@@ -206,9 +204,7 @@ describe('Section G: Pre-Registrations Directory', () => {
       .should('have.attr', 'href')
       .and('include', 'blob:')
       .then((href) => {
-        cy.window().then((win) => {
-          return win.fetch(href).then((res: Response) => res.text())
-        })
+        cy.readBlobText(String(href))
       })
       .then((text) => {
         const schools = text
