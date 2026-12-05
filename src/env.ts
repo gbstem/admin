@@ -13,7 +13,6 @@ export const variables = defineEnvVars({
   // Set only when running against the Firebase emulators.
   FIREBASE_AUTH_EMULATOR_HOST: { schema: optional },
   FIRESTORE_EMULATOR_HOST: { schema: optional },
-  STORAGE_EMULATOR_HOST: { schema: optional },
   // Replaces semesterDates.interviewsEnd, emulator only - see
   // #lib/server/interviewWindow.
   E2E_INTERVIEWS_END: { schema: optional },
@@ -31,5 +30,4 @@ export const variables = defineEnvVars({
   PUBLIC_FIREBASE_MEASUREMENT_ID: { public: true, static: true },
   PUBLIC_FIREBASE_MESSAGE_SENDER_ID: { public: true, static: true },
   PUBLIC_FIREBASE_PROJECT_ID: { public: true, static: true },
-  PUBLIC_FIREBASE_STORAGE_BUCKET: { public: true, static: true },
 })

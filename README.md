@@ -48,7 +48,7 @@ Before running the development server, you must configure your local environment
 
 ### 2. Firebase Emulator Suite (Local Development)
 
-For local development and testing, you can use the **Firebase Emulator Suite** to run local instances of Firebase products (Firestore, Authentication, and Storage). This allows you to test application features offline without affecting production or development cloud resources.
+For local development and testing, you can use the **Firebase Emulator Suite** to run local instances of Firebase products (Firestore and Authentication). This allows you to test application features offline without affecting production or development cloud resources.
 
 1. Follow the official [Firebase Emulator Suite: Connect and Prototype](https://firebase.google.com/docs/emulator-suite/connect_and_prototype?database=Firestore) guide to set up the emulators on your local machine.
 2. `.env.example` ships with the emulator environment variables already active, so a fresh `.env.local` routes client and server operations to the emulator by default:
@@ -56,7 +56,6 @@ For local development and testing, you can use the **Firebase Emulator Suite** t
    ```env
    FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"
    FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"
-   STORAGE_EMULATOR_HOST="127.0.0.1:9199"
    ```
 
    The host and port values match the emulator configurations in `firebase.json`. Comment these out only if you intentionally want the app itself to talk to production Firestore instead of the emulator.

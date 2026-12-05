@@ -221,7 +221,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   }),
 }))
 
-// Mocks for firebase/app, auth, firestore, storage
+// Mocks for firebase/app, auth, firestore
 jest.mock('firebase/app', () => ({ initializeApp: jest.fn() }))
 jest.mock('firebase/auth', () => ({
   getAuth: jest.fn(),
@@ -246,7 +246,6 @@ jest.mock('firebase/firestore', () => ({
     }
   },
 }))
-jest.mock('firebase/storage', () => ({ getStorage: jest.fn() }))
 
 // Import routes
 import { recordNewAccount } from '#lib/server/accountService.js'

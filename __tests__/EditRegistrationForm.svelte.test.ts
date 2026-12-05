@@ -9,7 +9,6 @@ jest.mock('#lib/client/firebase.js', () => {
     user: writable(undefined),
     auth: {},
     db: {},
-    storage: {},
   }
 })
 

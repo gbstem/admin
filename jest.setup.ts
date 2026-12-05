@@ -72,7 +72,6 @@ jest.mock(
     PUBLIC_FIREBASE_API_KEY: 'apiKey',
     PUBLIC_FIREBASE_AUTH_DOMAIN: 'authDomain',
     PUBLIC_FIREBASE_PROJECT_ID: 'projectId',
-    PUBLIC_FIREBASE_STORAGE_BUCKET: 'storageBucket',
     PUBLIC_FIREBASE_MESSAGE_SENDER_ID: 'senderId',
     PUBLIC_FIREBASE_APP_ID: 'appId',
     PUBLIC_FIREBASE_MEASUREMENT_ID: 'measurementId',
@@ -92,7 +91,6 @@ jest.mock(
     ALGOLIA_PRIVATE_KEY: 'algoliaKey',
     FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST,
     FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST,
-    STORAGE_EMULATOR_HOST: process.env.STORAGE_EMULATOR_HOST,
   }),
   { virtual: true },
 )
@@ -157,11 +155,6 @@ jest.mock('firebase/firestore', () => {
     Timestamp: MockTimestamp,
   }
 })
-
-// Global mock for firebase/storage
-jest.mock('firebase/storage', () => ({
-  getStorage: jest.fn(),
-}))
 
 // Global mock for firebase-admin
 jest.mock('firebase-admin', () => ({

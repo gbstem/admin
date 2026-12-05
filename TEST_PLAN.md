@@ -22,7 +22,6 @@ Follow these steps to establish a clean, predictable, local testing environment.
    ```env
    FIRESTORE_EMULATOR_HOST="127.0.0.1:8080"
    FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"
-   STORAGE_EMULATOR_HOST="127.0.0.1:9199"
    ```
 
 ### B. Launch Firebase Emulator Suite
