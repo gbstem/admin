@@ -48,18 +48,19 @@ type LeafKind = 'string' | 'number' | 'boolean' | 'array'
 type Leaf = { path: string; kind: LeafKind }
 
 /**
- * Peels ZodOptional/ZodDefault/ZodNullable/ZodEffects wrappers off a schema
- * node until the type that actually describes the field is reached.
+ * Peels ZodOptional/ZodDefault/ZodNullable wrappers, and the output side of
+ * a transform's pipe, off a schema node until the type that actually
+ * describes the field is reached.
  */
-function unwrap(schema: z.ZodTypeAny): z.ZodTypeAny {
+function unwrap(schema: z.ZodType): z.ZodType {
   let current: any = schema
   for (;;) {
     const def = current?._def
     if (!def) return current
     if (def.innerType) {
       current = def.innerType
-    } else if (def.schema) {
-      current = def.schema
+    } else if (def.type === 'pipe') {
+      current = def.in
     } else {
       return current
     }
@@ -72,10 +73,10 @@ function unwrap(schema: z.ZodTypeAny): z.ZodTypeAny {
  * that grows a type this walker doesn't understand fails loudly instead of
  * quietly dropping that field out of every assertion below.
  */
-function schemaLeaves(schema: z.ZodTypeAny, prefix = ''): Leaf[] {
+function schemaLeaves(schema: z.ZodType, prefix = ''): Leaf[] {
   const node = unwrap(schema)
   if (node instanceof z.ZodObject) {
-    return Object.entries(node.shape as Record<string, z.ZodTypeAny>).flatMap(
+    return Object.entries(node.shape as Record<string, z.ZodType>).flatMap(
       ([key, child]) => schemaLeaves(child, prefix ? `${prefix}.${key}` : key),
     )
   }
@@ -194,7 +195,7 @@ const CLASS_UNVALIDATED_FIELDS: string[] = []
 
 const REGISTRATION_FORM = {
   label: 'registration',
-  schema: registrationSchema as unknown as z.ZodTypeAny,
+  schema: registrationSchema as unknown as z.ZodType,
   getDefaults: getRegistrationFormDefaults,
   createEmpty: createDefaultRegistrationValues,
   toFormValues: (data: any) => toRegistrationFormValues(data),
@@ -205,7 +206,7 @@ const REGISTRATION_FORM = {
 
 const APPLICATION_FORM = {
   label: 'application',
-  schema: applicationSchema as unknown as z.ZodTypeAny,
+  schema: applicationSchema as unknown as z.ZodType,
   getDefaults: getApplyFormDefaults,
   createEmpty: createDefaultApplicationValues,
   toFormValues: (data: any) => toApplicationFormValues(data),
@@ -224,7 +225,7 @@ const APPLICATION_FORM = {
  */
 const CLASS_FORM = {
   label: 'class',
-  schema: classSchema as unknown as z.ZodTypeAny,
+  schema: classSchema as unknown as z.ZodType,
   getDefaults: getClassDataDefaults,
   createEmpty: getClassDataDefaults,
   toFormValues: (data: any) => toClassFormValues(data),
@@ -411,7 +412,7 @@ describe('registration parent-name handling', () => {
 describe.each([
   {
     label: 'create token',
-    schema: tokenSchema as unknown as z.ZodTypeAny,
+    schema: tokenSchema as unknown as z.ZodType,
     getDefaults: getCreateTokenFormDefaults,
     expectedFields: ['role', 'consumable', 'expires', 'purpose'],
     // Pre-populated except the purpose, which the admin has to write.
@@ -419,7 +420,7 @@ describe.each([
   },
   {
     label: 'interview slot',
-    schema: interviewSlotSchema as unknown as z.ZodTypeAny,
+    schema: interviewSlotSchema as unknown as z.ZodType,
     getDefaults: () => getInterviewSlotDefaults(),
     expectedFields: [
       'date',
@@ -477,7 +478,7 @@ describe.each([
  */
 test('interview slot defaults expose only id beyond the schema', () => {
   const validated = new Set(
-    schemaLeaves(interviewSlotSchema as unknown as z.ZodTypeAny).map(
+    schemaLeaves(interviewSlotSchema as unknown as z.ZodType).map(
       (leaf) => leaf.path,
     ),
   )

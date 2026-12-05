@@ -57,13 +57,13 @@ const config: Config = {
     // Same missing condition for the icon data, which every icon imports.
     '^@steeze-ui/heroicons$':
       '<rootDir>/node_modules/@steeze-ui/heroicons/dist/index.js',
-    // The zod adapter directly, not `adapters/index.js`. That barrel eagerly
+    // The zod4 adapter directly, not `adapters/index.js`. That barrel eagerly
     // imports every validation library superforms supports - effect, typebox,
     // arktype, valibot, joi, yup - each of which drags in its own ESM-only
     // package that Jest would then need transformed. This repo only ever uses
-    // zod, so resolve straight to it.
+    // zod, so resolve to a shim re-exporting just that adapter.
     '^sveltekit-superforms/adapters$':
-      '<rootDir>/node_modules/sveltekit-superforms/dist/adapters/zod.js',
+      '<rootDir>/__mocks__/superformsAdapters.ts',
   },
   // __tests__/rules evaluates firestore.rules against a running Firestore
   // emulator, where every other suite here mocks Firestore and needs nothing

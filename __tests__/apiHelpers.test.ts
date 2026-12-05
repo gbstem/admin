@@ -107,7 +107,7 @@ describe('apiHelpers', () => {
       const schema = z.object({ name: z.string().min(3) })
       const result = schema.safeParse({ name: 'a' })
       expect(result.success).toBe(false)
-      const zodError = (result as z.SafeParseError<{ name: string }>).error
+      const zodError = (result as z.ZodSafeParseError<{ name: string }>).error
       const err = captureThrown(() => handleApiError('test/route', zodError))
       expect(err.status).toBe(400)
       expect(err.body.message).toContain('Validation failed: name:')

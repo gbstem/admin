@@ -34,7 +34,7 @@ export const classSchema = z.object({
       'Sunday',
     ],
     {
-      errorMap: () => ({ message: 'Day 1 is required' }),
+      error: 'Day 1 is required',
     },
   ),
   classTime1: z.string().min(1, 'Time 1 is required'),
@@ -67,14 +67,14 @@ export const editClassFormSchema = classSchema.superRefine((cls, ctx) => {
   if (!cls.online) return
   if (!cls.meetingLink) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['meetingLink'],
       message: 'Meeting link is required for an online class',
     })
   }
   if (!cls.classDay2) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['classDay2'],
       message: 'Day 2 is required for an online class',
     })
@@ -214,7 +214,7 @@ export const applicationSchema = z.object({
       for (const field of ['teachingScenario', 'why'] as const) {
         if (!essay[field]) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: [field],
             message: 'Please answer this question',
           })

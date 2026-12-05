@@ -5,9 +5,9 @@ Forms that write Firestore post to a form action; see [firestore.md](firestore.m
 The forms that don't write Firestore (sign-in, password, email, the name change) are SPA Superforms that call Firebase Auth or a service from `onUpdate`; `(signedOut)/signup` uses a real SvelteKit form `action`. The SPA pattern (see `ChangeNameForm.svelte`):
 
 ```js
-superForm(defaults(initialValues, zod(schema)), {
+superForm(defaults(initialValues, zod4(schema)), {
   SPA: true,
-  validators: zod(schema),
+  validators: zod4(schema),
   resetForm: false,
   applyAction: false,
   async onUpdate({ form }) {

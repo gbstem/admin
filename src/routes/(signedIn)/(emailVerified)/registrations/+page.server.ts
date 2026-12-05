@@ -9,7 +9,7 @@ import { registrationService } from '#lib/server/registrationService.js'
 import { parsePagination } from '#lib/utils.js'
 import { error, fail } from '@sveltejs/kit'
 import { message, superValidate } from 'sveltekit-superforms'
-import { zod } from 'sveltekit-superforms/adapters'
+import { zod4 } from 'sveltekit-superforms/adapters'
 import type { Actions, PageServerLoad } from './$types'
 
 export const load = (async ({ url, depends }) => {
@@ -69,7 +69,7 @@ export const actions: Actions = {
   saveRegistration: async ({ request, locals, url }) => {
     verifyAdmin(locals)
     const { id, semesterId } = editTarget(url)
-    const form = await superValidate(request, zod(registrationSchema), {
+    const form = await superValidate(request, zod4(registrationSchema), {
       id: EDIT_REGISTRATION_FORM_ID,
     })
     if (!form.valid) return fail(400, { form })

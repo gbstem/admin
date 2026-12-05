@@ -1,6 +1,6 @@
 <script lang="ts">
   import { superForm, defaults } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import { z } from 'zod'
   import { verifyBeforeUpdateEmail } from 'firebase/auth'
   import { alert } from '#lib/stores.js'
@@ -18,20 +18,17 @@
   let showReauthDialog = $state(false)
   let emailToUpdate = ''
 
-  const formResult = superForm(
-    defaults({ newEmail: '' }, zod(schema as any) as any) as any,
-    {
-      SPA: true,
-      validators: zod(schema as any) as any,
-      invalidateAll: false,
-      applyAction: false,
-      onUpdate({ form: formVal }) {
-        if (!formVal.valid) return
-        emailToUpdate = formVal.data.newEmail
-        showReauthDialog = true
-      },
+  const formResult = superForm(defaults({ newEmail: '' }, zod4(schema)), {
+    SPA: true,
+    validators: zod4(schema),
+    invalidateAll: false,
+    applyAction: false,
+    onUpdate({ form: formVal }) {
+      if (!formVal.valid) return
+      emailToUpdate = formVal.data.newEmail
+      showReauthDialog = true
     },
-  )
+  })
 
   const { form, enhance, delayed, reset } = formResult
 

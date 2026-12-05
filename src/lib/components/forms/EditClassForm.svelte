@@ -5,7 +5,7 @@
   import type ClassData from '#lib/data/types/ClassData.js'
   import { currentSemester } from '#lib/data/collections.js'
   import { superForm, defaults } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import { EDIT_CLASS_FORM_ID, editClassFormSchema } from './schemas'
   import {
     classEditedFields,
@@ -43,11 +43,11 @@
   // Saved by `/classes?/saveClass` - see the same note in
   // EditApplicationForm.svelte.
   const formResult = superForm(
-    defaults(toFormValues(values), zod(schema as any) as any, {
+    defaults(toFormValues(values), zod4(schema), {
       id: EDIT_CLASS_FORM_ID,
-    }) as any,
+    }),
     {
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       resetForm: false,
       dataType: 'json',
       // `invalidate('app:classes')` below is the only load to re-run.
