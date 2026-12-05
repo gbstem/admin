@@ -1,6 +1,6 @@
 <script lang="ts">
   import { superForm, defaults } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import { z } from 'zod'
   import { passwordSchema } from './schemas'
   import { alert } from '#lib/stores.js'
@@ -26,13 +26,10 @@
   let passwordToUpdate = ''
 
   const formResult = superForm(
-    defaults(
-      { newPassword: '', confirmPassword: '' },
-      zod(schema as any) as any,
-    ) as any,
+    defaults({ newPassword: '', confirmPassword: '' }, zod4(schema)),
     {
       SPA: true,
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       invalidateAll: false,
       applyAction: false,
       onUpdate({ form: formVal }) {

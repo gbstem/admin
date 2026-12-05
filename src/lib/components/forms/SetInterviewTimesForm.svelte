@@ -35,7 +35,7 @@
   } from '#lib/shared/interviews.js'
   import { onMount } from 'svelte'
   import { defaults, superForm } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import Button from '../Button.svelte'
   import Card from '../Card.svelte'
   import FormInput from '../FormInput.svelte'
@@ -91,12 +91,12 @@
   const addFormResult = superForm(
     defaults(
       toInterviewSlotFormValues(getInterviewSlotDefaults()),
-      zod(schema as any) as any,
-    ) as any,
+      zod4(schema),
+    ),
     {
       id: 'add-interview-slot',
       SPA: true,
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       resetForm: false,
       async onUpdate({ form: formVal }: { form: any }) {
         if (!formVal.valid) return
@@ -129,12 +129,12 @@
   const editFormResult = superForm(
     defaults(
       toInterviewSlotFormValues(getInterviewSlotDefaults()),
-      zod(schema as any) as any,
-    ) as any,
+      zod4(schema),
+    ),
     {
       id: 'edit-interview-slot',
       SPA: true,
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       resetForm: false,
       async onUpdate({ form: formVal }: { form: any }) {
         if (!formVal.valid) return

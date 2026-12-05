@@ -5,7 +5,7 @@ import {
 import { verifyAdmin } from '#lib/server/apiHelpers.js'
 import { error, fail } from '@sveltejs/kit'
 import { superValidate } from 'sveltekit-superforms'
-import { zod } from 'sveltekit-superforms/adapters'
+import { zod4 } from 'sveltekit-superforms/adapters'
 import type { Actions, PageServerLoad } from './$types'
 import { parseTokenStatus, tokenService } from '#lib/server/tokenService.js'
 
@@ -51,7 +51,7 @@ export const actions: Actions = {
    */
   createToken: async ({ request, locals }) => {
     const admin = verifyAdmin(locals)
-    const form = await superValidate(request, zod(tokenSchema), {
+    const form = await superValidate(request, zod4(tokenSchema), {
       id: CREATE_TOKEN_FORM_ID,
     })
     if (!form.valid) return fail(400, { form })

@@ -6,7 +6,7 @@
   import DialogActions from '../DialogActions.svelte'
   import { writeToClipboard } from '#lib/utils.js'
   import { superForm, defaults } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import {
     CREATE_TOKEN_FORM_ID,
     getCreateTokenFormDefaults,
@@ -29,11 +29,11 @@
   // Saved by `/tokens?/createToken` - see the same note in
   // EditApplicationForm.svelte.
   const formResult = superForm(
-    defaults(getCreateTokenFormDefaults(), zod(schema as any) as any, {
+    defaults(getCreateTokenFormDefaults(), zod4(schema), {
       id: CREATE_TOKEN_FORM_ID,
-    }) as any,
+    }),
     {
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       dataType: 'json',
       // `invalidate('app:tokens')` below is the only load to re-run.
       invalidateAll: false,

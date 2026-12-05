@@ -5,7 +5,7 @@
   import { alert } from '#lib/stores.js'
   import { signInWithEmailAndPassword } from 'firebase/auth'
   import { defaults, superForm } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import { z } from 'zod'
   import Button from '../Button.svelte'
   import FormInput from '../FormInput.svelte'
@@ -17,10 +17,10 @@
   })
 
   const formResult = superForm(
-    defaults({ email: '', password: '' }, zod(schema as any) as any) as any,
+    defaults({ email: '', password: '' }, zod4(schema)),
     {
       SPA: true,
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       async onUpdate({ form: formVal }: { form: any }) {
         if (!formVal.valid) return
         try {

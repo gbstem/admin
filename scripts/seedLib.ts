@@ -68,7 +68,7 @@ function validateClass(data: any, id: string) {
   try {
     classSchema.parse(data)
   } catch (err: any) {
-    console.error(`\nValidation failed for class "${id}":`, err.errors || err)
+    console.error(`\nValidation failed for class "${id}":`, err.issues || err)
     throw err
   }
 }
@@ -80,7 +80,7 @@ function validateToken(data: any, id: string) {
       .extend({ createdBy: z.string() })
       .parse(data)
   } catch (err: any) {
-    console.error(`\nValidation failed for token "${id}":`, err.errors || err)
+    console.error(`\nValidation failed for token "${id}":`, err.issues || err)
     throw err
   }
 }
@@ -91,7 +91,7 @@ function validateApplication(data: any, id: string) {
   } catch (err: any) {
     console.error(
       `\nValidation failed for application "${id}":`,
-      err.errors || err,
+      err.issues || err,
     )
     throw err
   }
@@ -103,7 +103,7 @@ function validateRegistration(data: any, id: string) {
   } catch (err: any) {
     console.error(
       `\nValidation failed for registration "${id}":`,
-      err.errors || err,
+      err.issues || err,
     )
     throw err
   }

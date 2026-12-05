@@ -15,7 +15,7 @@
   } from '#lib/data/collections.js'
   import { applicationService } from '#lib/services/applicationService.js'
   import { superForm, defaults } from 'sveltekit-superforms'
-  import { zod } from 'sveltekit-superforms/adapters'
+  import { zod4 } from 'sveltekit-superforms/adapters'
   import { EDIT_APPLICATION_FORM_ID, applicationSchema } from './schemas'
   import {
     applicationDisplayValues,
@@ -87,11 +87,11 @@
   // Saved by `/applications?/saveApplication`, which validates the form
   // against the same schema and writes with the Admin SDK.
   const formResult = superForm(
-    defaults(toFormValues(values) as any, zod(schema as any) as any, {
+    defaults(toFormValues(values), zod4(schema), {
       id: EDIT_APPLICATION_FORM_ID,
-    }) as any,
+    }),
     {
-      validators: zod(schema as any) as any,
+      validators: zod4(schema),
       resetForm: false,
       dataType: 'json',
       // `invalidate('app:applications')` below is the only load to re-run.
