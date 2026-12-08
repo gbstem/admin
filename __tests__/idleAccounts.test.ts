@@ -1,8 +1,10 @@
-const mockListUsers = jest.fn()
-const mockUpdateUser = jest.fn()
-const mockRevokeRefreshTokens = jest.fn()
+import { describe, test, expect, beforeEach, vi, type Mock } from 'vitest'
 
-jest.mock('#lib/server/firebase.js', () => ({
+const mockListUsers = vi.fn()
+const mockUpdateUser = vi.fn()
+const mockRevokeRefreshTokens = vi.fn()
+
+vi.mock('#lib/server/firebase.js', () => ({
   adminAuth: {
     listUsers: (...args: any[]) => mockListUsers(...args),
     updateUser: (...args: any[]) => mockUpdateUser(...args),
@@ -95,8 +97,7 @@ describe('isIdle', () => {
 
 describe('resetIdleVerification', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     mockUpdateUser.mockResolvedValue({})
     mockRevokeRefreshTokens.mockResolvedValue(undefined)
   })
@@ -171,7 +172,7 @@ describe('resetIdleVerification', () => {
     expect(summary).toMatchObject({ idle: 2, reset: 1, failed: 1 })
     expect(mockRevokeRefreshTokens).toHaveBeenCalledTimes(1)
     expect(mockRevokeRefreshTokens).toHaveBeenCalledWith('fine')
-    expect((console.error as jest.Mock).mock.calls[0][0]).toContain('broken')
+    expect((console.error as Mock).mock.calls[0][0]).toContain('broken')
   })
 
   test(`resets at most ${MAX_RESETS_PER_RUN} accounts a run, longest idle first, and defers the rest`, async () => {

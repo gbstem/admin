@@ -1,20 +1,22 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockSaveInterviewNotes = jest.fn()
-const mockSaveLikelyDecision = jest.fn()
-const mockDecideWithScorecard = jest.fn()
-const mockDecideInBulk = jest.fn()
-const mockSendDecisionEmail = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/applicationDecisions.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockSaveInterviewNotes = vi.fn()
+const mockSaveLikelyDecision = vi.fn()
+const mockDecideWithScorecard = vi.fn()
+const mockDecideInBulk = vi.fn()
+const mockSendDecisionEmail = vi.fn()
+
+vi.mock('#lib/server/applicationDecisions.js', () => ({
   saveInterviewNotes: (...args: any[]) => mockSaveInterviewNotes(...args),
   saveLikelyDecision: (...args: any[]) => mockSaveLikelyDecision(...args),
   decideWithScorecard: (...args: any[]) => mockDecideWithScorecard(...args),
   decideInBulk: (...args: any[]) => mockDecideInBulk(...args),
 }))
-jest.mock('#lib/server/decisionEmails.js', () => ({
+vi.mock('#lib/server/decisionEmails.js', () => ({
   sendDecisionEmail: (...args: any[]) => mockSendDecisionEmail(...args),
 }))
 
@@ -69,7 +71,6 @@ const noWrites = () => {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockDecideWithScorecard.mockResolvedValue({
     applicationId: 'a1',
     firstName: 'Ada',
@@ -78,11 +79,7 @@ beforeEach(() => {
     ids.map((applicationId) => ({ applicationId, firstName: 'Ada' })),
   )
   mockSendDecisionEmail.mockResolvedValue(true)
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('POST /api/decision', () => {

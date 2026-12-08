@@ -1,173 +1,180 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
 // The routes answer with Fetch API `Response`s, which jsdom does not provide.
-jest.mock(
-  'svelte/store',
-  () => ({
-    writable: (val: any) => ({
-      subscribe: (fn: any) => {
-        fn(val)
-        return () => {}
-      },
-      set: () => {},
-      update: () => {},
-    }),
-    readable: (val: any) => ({
-      subscribe: (fn: any) => {
-        fn(val)
-        return () => {}
-      },
-    }),
-    get: (store: any) => {
-      let val: any
-      store.subscribe((v: any) => {
-        val = v
-      })()
-      return val
+vi.mock('svelte/store', () => ({
+  writable: (val: any) => ({
+    subscribe: (fn: any) => {
+      fn(val)
+      return () => {}
+    },
+    set: () => {},
+    update: () => {},
+  }),
+  readable: (val: any) => ({
+    subscribe: (fn: any) => {
+      fn(val)
+      return () => {}
     },
   }),
-  { virtual: true },
-)
+  get: (store: any) => {
+    let val: any
+    store.subscribe((v: any) => {
+      val = v
+    })()
+    return val
+  },
+}))
 
 // Mock SvelteKit
-jest.mock(
-  '@sveltejs/kit',
-  () => ({
-    error: (status: number, message: any) => ({
-      status,
-      message,
-      __isSvelteKitError: true,
-    }),
-    redirect: (status: number, location: string) => ({
-      status,
-      location,
-      __isSvelteKitRedirect: true,
-    }),
-    fail: (status: number, data: any) => ({
-      status,
-      data,
-      __isSvelteKitFail: true,
-    }),
-    isHttpError: (err: any) =>
-      err && (err.__isSvelteKitError || (err.status && err.body)),
+vi.mock('@sveltejs/kit', () => ({
+  error: (status: number, message: any) => ({
+    status,
+    message,
+    __isSvelteKitError: true,
   }),
-  { virtual: true },
-)
+  redirect: (status: number, location: string) => ({
+    status,
+    location,
+    __isSvelteKitRedirect: true,
+  }),
+  fail: (status: number, data: any) => ({
+    status,
+    data,
+    __isSvelteKitFail: true,
+  }),
+  isHttpError: (err: any) =>
+    err && (err.__isSvelteKitError || (err.status && err.body)),
+}))
 
 // Mock lodash-es
-jest.mock(
-  'lodash-es',
-  () => ({
-    capitalize: (str: string) => str.charAt(0).toUpperCase() + str.slice(1),
-    lowerCase: (str: string) => str.replace(/[-_]/g, ' ').toLowerCase(),
-    at: (array: any[], index: number) => array[index],
-  }),
-  { virtual: true },
-)
+vi.mock('lodash-es', () => ({
+  capitalize: (str: string) => str.charAt(0).toUpperCase() + str.slice(1),
+  lowerCase: (str: string) => str.replace(/[-_]/g, ' ').toLowerCase(),
+  at: (array: any[], index: number) => array[index],
+}))
 
 // Mock algoliasearch
-const mockSearchSingleIndex = jest.fn().mockResolvedValue({ hits: [] })
-jest.mock('algoliasearch', () => {
+const mockSearchSingleIndex = vi.fn(async () => ({ hits: [] }))
+vi.mock('algoliasearch', () => {
   return {
-    algoliasearch: jest.fn().mockReturnValue({
+    algoliasearch: vi.fn(() => ({
       searchSingleIndex: mockSearchSingleIndex,
-    }),
+    })),
   }
 })
 
 // Mock firebase-admin
-const mockAdminAuth = {
-  verifyIdToken: jest.fn(),
-  createSessionCookie: jest.fn(),
-  verifySessionCookie: jest.fn(),
-  getUser: jest.fn(),
-  getUsers: jest.fn().mockResolvedValue({ users: [] }),
-  createUser: jest.fn(),
-  setCustomUserClaims: jest.fn(),
-  deleteUser: jest.fn(),
-  generateEmailVerificationLink: jest.fn().mockResolvedValue('http://link'),
-  generateVerifyAndChangeEmailLink: jest.fn().mockResolvedValue('http://link'),
-  generatePasswordResetLink: jest.fn().mockResolvedValue('http://link'),
-}
+// vi.hoisted because the #lib/server/firebase.js mock below hands these to
+// the routes as soon as they are imported.
+const { mockAdminAuth, mockDoc, mockCollection, mockAdminDb } = vi.hoisted(
+  () => {
+    const mockAdminAuth = {
+      verifyIdToken: vi.fn(),
+      createSessionCookie: vi.fn(),
+      verifySessionCookie: vi.fn(),
+      getUser: vi.fn(),
+      getUsers: vi.fn(async (_ids: { uid: string }[]) => ({
+        users: [] as { uid: string; email: string }[],
+      })),
+      createUser: vi.fn(),
+      setCustomUserClaims: vi.fn(),
+      deleteUser: vi.fn(),
+      generateEmailVerificationLink: vi.fn(async () => 'http://link'),
+      generateVerifyAndChangeEmailLink: vi.fn(async () => 'http://link'),
+      generatePasswordResetLink: vi.fn(async () => 'http://link'),
+    }
 
-beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-  jest.spyOn(console, 'warn').mockImplementation(() => {})
-})
-
-afterAll(() => {
-  ;(console.error as any).mockRestore?.()
-  ;(console.warn as any).mockRestore?.()
-})
-
-const mockDoc = (id = 'id123') => ({
-  id,
-  exists: true,
-  data: () => ({
-    html: 'Hello {{action.link}}',
-    checkedIn: true,
-    checkedInAt: { toDate: () => new Date() },
-    food: {},
-  }),
-  get: jest.fn().mockResolvedValue({
-    exists: true,
-    data: () => ({
-      html: 'Hello {{action.link}}',
-      checkedIn: true,
-      checkedInAt: { toDate: () => new Date() },
-      food: {},
-    }),
-  }),
-  update: jest.fn().mockResolvedValue(undefined),
-  set: jest.fn().mockResolvedValue(undefined),
-})
-
-const mockCollection = {
-  get: jest.fn().mockResolvedValue({
-    docs: [
-      {
-        id: 'doc1',
+    const mockDoc = (id = 'id123') => ({
+      id,
+      exists: true,
+      data: () => ({
+        html: 'Hello {{action.link}}',
+        checkedIn: true,
+        checkedInAt: { toDate: () => new Date() },
+        food: {},
+      }),
+      get: vi.fn(async () => ({
+        exists: true,
         data: () => ({
-          expires: { toDate: () => new Date() },
-          timestamps: {
-            updated: { toDate: () => new Date() },
-            created: { toDate: () => new Date() },
-          },
-          meta: {
-            decided: true,
-          },
-          attendanceList: { '1': { present: true } },
-          meetingTimes: [],
-          classDay1: 'Monday',
-          classDay2: 'Wednesday',
-          classTime1: '14:00',
-          classTime2: '16:00',
-          instructorFirstName: 'First',
-          instructorLastName: 'Last',
-          instructorEmail: 'inst@test.com',
-          course: 'Math I',
-          students: [],
-          meetingLink: 'http://link',
-          classStatuses: [],
+          html: 'Hello {{action.link}}',
+          checkedIn: true,
+          checkedInAt: { toDate: () => new Date() },
+          food: {},
         }),
-      },
-    ],
-  }),
-  doc: jest.fn().mockImplementation((id) => mockDoc(id)),
-  where: jest.fn().mockReturnThis(),
-  orderBy: jest.fn().mockReturnThis(),
-  startAfter: jest.fn().mockReturnThis(),
-  limit: jest.fn().mockReturnThis(),
-  offset: jest.fn().mockReturnThis(),
-  add: jest.fn().mockResolvedValue({ id: 'new-mail-id' }),
-}
+      })),
+      update: vi.fn(async () => undefined),
+      set: vi.fn(async () => undefined),
+    })
 
-const mockAdminDb = {
-  collection: jest.fn().mockReturnValue(mockCollection),
-  doc: jest.fn().mockImplementation((id) => mockDoc(id)),
-  getAll: jest.fn(),
-}
+    const mockCollection = {
+      get: vi.fn(async (): Promise<{ docs: any[] }> => ({
+        docs: [
+          {
+            id: 'doc1',
+            data: () => ({
+              expires: { toDate: () => new Date() },
+              timestamps: {
+                updated: { toDate: () => new Date() },
+                created: { toDate: () => new Date() },
+              },
+              meta: {
+                decided: true,
+              },
+              attendanceList: { '1': { present: true } },
+              meetingTimes: [],
+              classDay1: 'Monday',
+              classDay2: 'Wednesday',
+              classTime1: '14:00',
+              classTime2: '16:00',
+              instructorFirstName: 'First',
+              instructorLastName: 'Last',
+              instructorEmail: 'inst@test.com',
+              course: 'Math I',
+              students: [],
+              meetingLink: 'http://link',
+              classStatuses: [],
+            }),
+          },
+        ],
+      })),
+      doc: vi.fn((id) => mockDoc(id)),
+      where: vi.fn(function (this: unknown) {
+        return this
+      }),
+      orderBy: vi.fn(function (this: unknown) {
+        return this
+      }),
+      startAfter: vi.fn(function (this: unknown) {
+        return this
+      }),
+      limit: vi.fn(function (this: unknown) {
+        return this
+      }),
+      offset: vi.fn(function (this: unknown) {
+        return this
+      }),
+      add: vi.fn(async () => ({ id: 'new-mail-id' })),
+    }
+
+    const mockAdminDb = {
+      collection: vi.fn(() => mockCollection),
+      doc: vi.fn((id: string): any => mockDoc(id)),
+      getAll: vi.fn(),
+    }
+    return { mockAdminAuth, mockDoc, mockCollection, mockAdminDb }
+  },
+)
 
 // Shared helper for exercising the `catch` branch of a +page.server.ts load
 // function's Firestore query, which none of the route tests below covered
@@ -176,7 +183,9 @@ const mockAdminDb = {
 // already used by the "loads empty list when course has no classes" test.
 async function withRejectedCollectionGet(fn: () => Promise<void>) {
   const original = mockCollection.get
-  mockCollection.get = jest.fn().mockRejectedValue(new Error('Firestore boom'))
+  mockCollection.get = vi.fn(async () => {
+    throw new Error('Firestore boom')
+  })
   try {
     await fn()
   } finally {
@@ -184,33 +193,36 @@ async function withRejectedCollectionGet(fn: () => Promise<void>) {
   }
 }
 
-jest.mock('firebase-admin', () => ({
-  initializeApp: jest.fn(),
-  credential: { cert: jest.fn() },
+vi.mock('firebase-admin', () => ({
+  initializeApp: vi.fn(),
+  credential: { cert: vi.fn() },
 }))
 
-jest.mock('firebase-admin/auth', () => ({
-  getAuth: jest.fn(() => mockAdminAuth),
+vi.mock('firebase-admin/auth', () => ({
+  getAuth: vi.fn(() => mockAdminAuth),
 }))
 
-jest.mock('firebase-admin/firestore', () => ({
-  getFirestore: jest.fn(() => mockAdminDb),
+vi.mock('firebase-admin/firestore', () => ({
+  DocumentReference: class {},
+  Query: class {},
+  CollectionReference: class {},
+  getFirestore: vi.fn(() => mockAdminDb),
   FieldValue: {
-    arrayUnion: jest.fn((...val) => val),
+    arrayUnion: vi.fn((...val) => val),
   },
 }))
 
 // The token-consuming transaction has its own suite (accountService.test.ts).
-jest.mock('#lib/server/accountService.js', () => ({
-  recordNewAccount: jest.fn().mockResolvedValue(undefined),
+vi.mock('#lib/server/accountService.js', () => ({
+  recordNewAccount: vi.fn(async () => undefined),
 }))
 
 // Mock verifyToken from #lib/server/firebase
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminAuth: mockAdminAuth,
   adminDb: mockAdminDb,
-  verifyToken: jest.fn().mockResolvedValue({ role: 'admin' }),
-  toDateSafe: jest.fn((timestamp, docId, field) => {
+  verifyToken: vi.fn(async () => ({ role: 'admin' })),
+  toDateSafe: vi.fn((timestamp, docId, field) => {
     if (timestamp && typeof timestamp.toDate === 'function') {
       return timestamp.toDate()
     }
@@ -222,20 +234,23 @@ jest.mock('#lib/server/firebase.js', () => ({
 }))
 
 // Mocks for firebase/app, auth, firestore
-jest.mock('firebase/app', () => ({ initializeApp: jest.fn() }))
-jest.mock('firebase/auth', () => ({
-  getAuth: jest.fn(),
-  onAuthStateChanged: jest.fn(),
+vi.mock('firebase/app', () => ({
+  initializeApp: vi.fn(),
+  getApps: vi.fn(() => []),
 }))
-jest.mock('firebase/firestore', () => ({
-  getFirestore: jest.fn(),
-  doc: jest.fn(),
-  getDoc: jest.fn(),
-  getDocs: jest.fn(),
-  collection: jest.fn(),
-  setDoc: jest.fn(),
-  updateDoc: jest.fn(),
-  arrayUnion: jest.fn((...val) => val),
+vi.mock('firebase/auth', () => ({
+  getAuth: vi.fn(),
+  onAuthStateChanged: vi.fn(),
+}))
+vi.mock('firebase/firestore', () => ({
+  getFirestore: vi.fn(),
+  doc: vi.fn(),
+  getDoc: vi.fn(),
+  getDocs: vi.fn(),
+  collection: vi.fn(),
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  arrayUnion: vi.fn((...val) => val),
   Timestamp: class {
     constructor(
       public seconds: number,
@@ -283,10 +298,6 @@ import { POST as resolveEmailsPOST } from '../src/routes/api/resolveEmails/+serv
 import { EMAIL_LOOKUP_REFUSED } from '#lib/server/emailIntents.js'
 
 describe('routes load tests', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   it('+page.ts load throws redirect', () => {
     expect(() => pageLoad()).toThrow(
       expect.objectContaining({ __isSvelteKitRedirect: true }),
@@ -307,7 +318,7 @@ describe('routes load tests', () => {
   })
 
   it('emailVerified layout load redirects if user email not verified', async () => {
-    const parent = jest.fn().mockResolvedValue({})
+    const parent = vi.fn(async () => ({}))
     await expect(
       emailVerifiedLayoutLoad({
         parent,
@@ -317,7 +328,7 @@ describe('routes load tests', () => {
   })
 
   it('emailVerified layout load resolves if email verified', async () => {
-    const parent = jest.fn().mockResolvedValue({})
+    const parent = vi.fn(async () => ({}))
     await expect(
       emailVerifiedLayoutLoad({
         parent,
@@ -342,19 +353,19 @@ describe('routes load tests', () => {
 describe('applications route', () => {
   it('loads applications without search query', async () => {
     const url = new URL('http://localhost/?filter=undecided')
-    const res = await applicationsLoad({ url, depends: jest.fn() } as any)
+    const res = await applicationsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('applications')
   })
 
   it('loads applications with search query', async () => {
     const url = new URL('http://localhost/?query=test')
-    const res = await applicationsLoad({ url, depends: jest.fn() } as any)
+    const res = await applicationsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('applications')
   })
 
   it('queries the requested past semester when ?semester= is a known id', async () => {
     const url = new URL('http://localhost/?filter=complete&semester=Fall25')
-    await applicationsLoad({ url, depends: jest.fn() } as any)
+    await applicationsLoad({ url, depends: vi.fn() } as any)
     expect(mockAdminDb.collection).toHaveBeenCalledWith(
       'semesters/Fall25/applications',
     )
@@ -364,7 +375,7 @@ describe('applications route', () => {
     const url = new URL(
       'http://localhost/?filter=complete&semester=NotASemester',
     )
-    await applicationsLoad({ url, depends: jest.fn() } as any)
+    await applicationsLoad({ url, depends: vi.fn() } as any)
     expect(mockAdminDb.collection).toHaveBeenCalledWith(
       `semesters/${currentSemester}/applications`,
     )
@@ -374,7 +385,7 @@ describe('applications route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=undecided')
       await expect(
-        applicationsLoad({ url, depends: jest.fn() } as any),
+        applicationsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -382,7 +393,7 @@ describe('applications route', () => {
   })
 
   // `searchIndex()` (src/lib/server/search.ts) always uses its local
-  // Firestore-backed fallback under Jest (NODE_ENV=test), never the real
+  // Firestore-backed fallback under Vitest (NODE_ENV=test), never the real
   // Algolia client - so the search branch's catch block is only reachable
   // by making the local fallback's own `adminDb...get()` call fail, not by
   // rejecting the (unused-in-tests) Algolia mock.
@@ -390,7 +401,7 @@ describe('applications route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
-        applicationsLoad({ url, depends: jest.fn() } as any),
+        applicationsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -401,7 +412,7 @@ describe('applications route', () => {
 describe('classes route', () => {
   it('loads classes without search query', async () => {
     const url = new URL('http://localhost/?filter=Python+I')
-    const res = await classesLoad({ url, depends: jest.fn() } as any)
+    const res = await classesLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('classes')
   })
 
@@ -409,7 +420,7 @@ describe('classes route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=Python+I')
       await expect(
-        classesLoad({ url, depends: jest.fn() } as any),
+        classesLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -417,13 +428,13 @@ describe('classes route', () => {
   })
 
   // See the applications-route comment above: searchIndex() always runs its
-  // local Firestore fallback under Jest, so the search branch's catch is
+  // local Firestore fallback under Vitest, so the search branch's catch is
   // reached via the same adminDb...get() failure, not an Algolia rejection.
   it('throws a 500 when the local fallback search fails', async () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
-        classesLoad({ url, depends: jest.fn() } as any),
+        classesLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -432,7 +443,7 @@ describe('classes route', () => {
 
   it('loads classes with search query', async () => {
     const url = new URL('http://localhost/?query=test')
-    const res = await classesLoad({ url, depends: jest.fn() } as any)
+    const res = await classesLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('classes')
   })
 })
@@ -442,7 +453,7 @@ describe('instructor-feedback route', () => {
     const url = new URL('http://localhost/?filter=Scratch')
     const res = await instructorFeedbackLoad({
       url,
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
     } as any)
     expect(res).toHaveProperty('feedback')
@@ -452,7 +463,7 @@ describe('instructor-feedback route', () => {
     const url = new URL('http://localhost/?query=test')
     const res = await instructorFeedbackLoad({
       url,
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
     } as any)
     expect(res).toHaveProperty('feedback')
@@ -464,7 +475,7 @@ describe('instructor-feedback route', () => {
       await expect(
         instructorFeedbackLoad({
           url,
-          depends: jest.fn(),
+          depends: vi.fn(),
           locals: { user: { role: 'admin' } },
         } as any),
       ).rejects.toEqual(
@@ -479,7 +490,7 @@ describe('instructor-feedback route', () => {
       await expect(
         instructorFeedbackLoad({
           url,
-          depends: jest.fn(),
+          depends: vi.fn(),
           locals: { user: { role: 'admin' } },
         } as any),
       ).rejects.toEqual(
@@ -492,19 +503,19 @@ describe('instructor-feedback route', () => {
 describe('registrations route', () => {
   it('loads registrations without search query', async () => {
     const url = new URL('http://localhost/?filter=enrolled')
-    const res = await registrationsLoad({ url, depends: jest.fn() } as any)
+    const res = await registrationsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('registrations')
   })
 
   it('loads registrations with search query', async () => {
     const url = new URL('http://localhost/?query=test')
-    const res = await registrationsLoad({ url, depends: jest.fn() } as any)
+    const res = await registrationsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('registrations')
   })
 
   it('queries the requested past semester when ?semester= is a known id', async () => {
     const url = new URL('http://localhost/?filter=enrolled&semester=Fall25')
-    await registrationsLoad({ url, depends: jest.fn() } as any)
+    await registrationsLoad({ url, depends: vi.fn() } as any)
     expect(mockAdminDb.collection).toHaveBeenCalledWith(
       'semesters/Fall25/registrations',
     )
@@ -514,7 +525,7 @@ describe('registrations route', () => {
     const url = new URL(
       'http://localhost/?filter=enrolled&semester=NotASemester',
     )
-    await registrationsLoad({ url, depends: jest.fn() } as any)
+    await registrationsLoad({ url, depends: vi.fn() } as any)
     expect(mockAdminDb.collection).toHaveBeenCalledWith(
       `semesters/${currentSemester}/registrations`,
     )
@@ -524,7 +535,7 @@ describe('registrations route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=enrolled')
       await expect(
-        registrationsLoad({ url, depends: jest.fn() } as any),
+        registrationsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -535,7 +546,7 @@ describe('registrations route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
-        registrationsLoad({ url, depends: jest.fn() } as any),
+        registrationsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -546,28 +557,28 @@ describe('registrations route', () => {
 describe('students route', () => {
   it('loads students without search query', async () => {
     const url = new URL('http://localhost/?filter=submitted')
-    const res = await studentsLoad({ url, depends: jest.fn() } as any)
+    const res = await studentsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('registrations')
   })
 
   it('loads students with search query', async () => {
     const url = new URL('http://localhost/?query=test')
-    const res = await studentsLoad({ url, depends: jest.fn() } as any)
+    const res = await studentsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('registrations')
   })
 
   it('loads students filtered by course', async () => {
     const url = new URL('http://localhost/?course=Math+I')
-    const res = await studentsLoad({ url, depends: jest.fn() } as any)
+    const res = await studentsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('registrations')
   })
 
   it('loads empty list when course has no classes', async () => {
     const url = new URL('http://localhost/?course=Nonexistent+Course')
     const originalGet = mockCollection.get
-    mockCollection.get = jest.fn().mockResolvedValue({ docs: [] })
+    mockCollection.get = vi.fn(async () => ({ docs: [] }))
     try {
-      const res = await studentsLoad({ url, depends: jest.fn() } as any)
+      const res = await studentsLoad({ url, depends: vi.fn() } as any)
       expect(res).toHaveProperty('registrations')
       expect(res.registrations).toHaveLength(0)
     } finally {
@@ -579,7 +590,7 @@ describe('students route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=submitted')
       await expect(
-        studentsLoad({ url, depends: jest.fn() } as any),
+        studentsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -590,7 +601,7 @@ describe('students route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
-        studentsLoad({ url, depends: jest.fn() } as any),
+        studentsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -603,7 +614,7 @@ describe('student-feedback route', () => {
     const url = new URL('http://localhost/?filter=Scratch')
     const res = await studentFeedbackLoad({
       url,
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
     } as any)
     expect(res).toHaveProperty('feedback')
@@ -613,7 +624,7 @@ describe('student-feedback route', () => {
     const url = new URL('http://localhost/?query=test')
     const res = await studentFeedbackLoad({
       url,
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
     } as any)
     expect(res).toHaveProperty('feedback')
@@ -625,7 +636,7 @@ describe('student-feedback route', () => {
       await expect(
         studentFeedbackLoad({
           url,
-          depends: jest.fn(),
+          depends: vi.fn(),
           locals: { user: { role: 'admin' } },
         } as any),
       ).rejects.toEqual(
@@ -640,7 +651,7 @@ describe('student-feedback route', () => {
       await expect(
         studentFeedbackLoad({
           url,
-          depends: jest.fn(),
+          depends: vi.fn(),
           locals: { user: { role: 'admin' } },
         } as any),
       ).rejects.toEqual(
@@ -653,13 +664,13 @@ describe('student-feedback route', () => {
 describe('sub-requests route', () => {
   it('loads sub requests without search query', async () => {
     const url = new URL('http://localhost/?filter=Scratch')
-    const res = await subRequestsLoad({ url, depends: jest.fn() } as any)
+    const res = await subRequestsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('subRequests')
   })
 
   it('loads sub requests with search query', async () => {
     const url = new URL('http://localhost/?query=test')
-    const res = await subRequestsLoad({ url, depends: jest.fn() } as any)
+    const res = await subRequestsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('subRequests')
   })
 
@@ -667,7 +678,7 @@ describe('sub-requests route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=Scratch')
       await expect(
-        subRequestsLoad({ url, depends: jest.fn() } as any),
+        subRequestsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -678,7 +689,7 @@ describe('sub-requests route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
-        subRequestsLoad({ url, depends: jest.fn() } as any),
+        subRequestsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -689,7 +700,7 @@ describe('sub-requests route', () => {
 describe('announcements route', () => {
   it('loads announcements', async () => {
     const url = new URL('http://localhost/')
-    const res = await announcementsLoad({ url, depends: jest.fn() } as any)
+    const res = await announcementsLoad({ url, depends: vi.fn() } as any)
     expect(res).toHaveProperty('announcements')
   })
 
@@ -697,7 +708,7 @@ describe('announcements route', () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/')
       await expect(
-        announcementsLoad({ url, depends: jest.fn() } as any),
+        announcementsLoad({ url, depends: vi.fn() } as any),
       ).rejects.toEqual(
         expect.objectContaining({ status: 500, __isSvelteKitError: true }),
       )
@@ -732,7 +743,7 @@ describe('tokens route', () => {
 
   it('loads tokens for admin user, active by default', async () => {
     const res = await tokensLoad({
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
       url: new URL('http://localhost/'),
     } as any)
@@ -742,7 +753,7 @@ describe('tokens route', () => {
 
   it('passes ?filter=all through as the status', async () => {
     const res = await tokensLoad({
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
       url: new URL('http://localhost/?filter=all'),
     } as any)
@@ -751,7 +762,7 @@ describe('tokens route', () => {
 
   it('handles invalid or empty limit and page query parameters gracefully', async () => {
     const res = await tokensLoad({
-      depends: jest.fn(),
+      depends: vi.fn(),
       locals: { user: { role: 'admin' } },
       url: new URL('http://localhost/?page=&limit='),
     } as any)
@@ -763,7 +774,7 @@ describe('tokens route', () => {
   it('throws error for non-admin user', async () => {
     await expect(
       tokensLoad({
-        depends: jest.fn(),
+        depends: vi.fn(),
         locals: { user: { role: 'instructor' } },
         url: new URL('http://localhost/'),
       } as any),
@@ -774,7 +785,7 @@ describe('tokens route', () => {
     await withRejectedCollectionGet(async () => {
       await expect(
         tokensLoad({
-          depends: jest.fn(),
+          depends: vi.fn(),
           locals: { user: { role: 'admin' } },
           url: new URL('http://localhost/'),
         } as any),
@@ -804,7 +815,7 @@ describe('signup load and actions', () => {
   // boundary a thrown SvelteKit `error()` would produce - see the comment on
   // `load` in +page.server.ts for the production report this covers.
   it('signup load returns a tokenError for a consumed token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('consumed')
+    ;(verifyToken as Mock).mockRejectedValueOnce('consumed')
     const url = new URL('http://localhost/?token=usedToken')
     const res = await signupLoad({ url } as any)
     expect(res).toEqual({
@@ -814,7 +825,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup load returns a tokenError for an expired token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('expired')
+    ;(verifyToken as Mock).mockRejectedValueOnce('expired')
     const url = new URL('http://localhost/?token=oldToken')
     const res = await signupLoad({ url } as any)
     expect(res).toEqual({
@@ -824,7 +835,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup load redirects to signin for a fake token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('fake')
+    ;(verifyToken as Mock).mockRejectedValueOnce('fake')
     const url = new URL('http://localhost/?token=fakeToken')
     await expect(signupLoad({ url } as any)).rejects.toEqual(
       expect.objectContaining({ __isSvelteKitRedirect: true }),
@@ -832,7 +843,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup load returns a tokenError for an unrecognized verification failure', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('unknown')
+    ;(verifyToken as Mock).mockRejectedValueOnce('unknown')
     const url = new URL('http://localhost/?token=weirdToken')
     const res = await signupLoad({ url } as any)
     expect(res).toEqual({
@@ -851,9 +862,9 @@ describe('signup load and actions', () => {
       ['token', 'token123'],
     ])
     return {
-      formData: jest.fn().mockResolvedValue({
+      formData: vi.fn(async () => ({
         get: (key: string) => mockFormData.get(key),
-      }),
+      })),
     }
   }
 
@@ -887,10 +898,10 @@ describe('signup load and actions', () => {
   })
 
   it('signup rolls back and says so when a concurrent signup used the token first', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockAdminAuth.createUser.mockResolvedValue({ uid: 'newUid123' })
     mockAdminAuth.deleteUser.mockResolvedValue(undefined)
-    ;(recordNewAccount as jest.Mock).mockRejectedValueOnce('consumed')
+    ;(recordNewAccount as Mock).mockRejectedValueOnce('consumed')
 
     const res = await signupActions.default({
       request: mockSignupRequest() as any,
@@ -909,7 +920,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup rolls the auth user back when a downstream step fails', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockAdminAuth.createUser.mockResolvedValue({ uid: 'newUid123' })
     mockAdminAuth.setCustomUserClaims.mockRejectedValueOnce(
       new Error('claim failed'),
@@ -930,7 +941,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup still succeeds when the verification email fails to send', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockAdminAuth.createUser.mockResolvedValue({ uid: 'newUid123' })
     mockAdminAuth.deleteUser.mockClear()
     mockAdminAuth.generateEmailVerificationLink.mockRejectedValueOnce(
@@ -968,7 +979,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup default action fails gracefully for a consumed token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('consumed')
+    ;(verifyToken as Mock).mockRejectedValueOnce('consumed')
 
     const res = await signupActions.default({
       request: mockSignupRequest() as any,
@@ -985,7 +996,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup default action fails gracefully for an expired token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('expired')
+    ;(verifyToken as Mock).mockRejectedValueOnce('expired')
 
     const res = await signupActions.default({
       request: mockSignupRequest() as any,
@@ -1002,7 +1013,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup default action fails gracefully for a fake token', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('fake')
+    ;(verifyToken as Mock).mockRejectedValueOnce('fake')
 
     const res = await signupActions.default({
       request: mockSignupRequest() as any,
@@ -1016,7 +1027,7 @@ describe('signup load and actions', () => {
   })
 
   it('signup default action fails gracefully for an unrecognized verification failure', async () => {
-    ;(verifyToken as jest.Mock).mockRejectedValueOnce('unknown')
+    ;(verifyToken as Mock).mockRejectedValueOnce('unknown')
 
     const res = await signupActions.default({
       request: mockSignupRequest() as any,
@@ -1051,10 +1062,9 @@ describe('API routes POST endpoints', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
     mockAdminAuth.getUser.mockReset()
     mockRequest = {
-      json: jest.fn(),
+      json: vi.fn(),
     }
   })
 
@@ -1123,7 +1133,7 @@ describe('API routes POST endpoints', () => {
       )
       notFound.code = code
       mockAdminAuth.generatePasswordResetLink.mockRejectedValueOnce(notFound)
-      ;(MailService.send as jest.Mock).mockClear()
+      ;(MailService.send as Mock).mockClear()
       mockRequest.json.mockResolvedValue({
         email: 'nobody@test.com',
       })
@@ -1323,8 +1333,7 @@ describe('api/resolveEmails', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    mockRequest = { json: jest.fn() }
+    mockRequest = { json: vi.fn() }
     mockClass1({
       instructorUid: 'owner-uid',
       otherInstructorUids: ['cohost-uid'],
@@ -1506,18 +1515,18 @@ describe('api/resolveEmails', () => {
 })
 
 describe('hooks.server.ts handle', () => {
-  const resolved = { headers: { set: jest.fn() } }
+  const resolved = { headers: { set: vi.fn() } }
   let event: any
   let resolve: any
 
   beforeEach(() => {
     event = {
       cookies: {
-        get: jest.fn(),
+        get: vi.fn(),
       },
       locals: {},
     }
-    resolve = jest.fn().mockResolvedValue(resolved)
+    resolve = vi.fn(async () => resolved)
   })
 
   it('resolves handle successfully for admin', async () => {
@@ -1576,11 +1585,11 @@ describe('api/auth', () => {
 
   beforeEach(() => {
     mockCookies = {
-      set: jest.fn(),
-      delete: jest.fn(),
+      set: vi.fn(),
+      delete: vi.fn(),
     }
     mockRequest = {
-      json: jest.fn(),
+      json: vi.fn(),
     }
   })
 

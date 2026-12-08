@@ -22,7 +22,7 @@ This project relies on several key modern web technologies:
 - **[Firebase Admin SDK](https://firebase.google.com/docs/admin)**: Node.js SDK used for server-side management tasks, backend hooks, and admin-level database operations.
 - **[Algolia Search](https://www.algolia.com/)**: Integrated search client (`algoliasearch`) used for indexing and searching portal entries efficiently.
 - **[SendGrid](https://sendgrid.com/)**: Transactional email service used to send system notifications, confirmations, and reminders.
-- **[Jest](https://jestjs.io/) & [Svelte Testing Tools](https://testing-library.com/)**: Our primary testing suite. We use Jest to write unit tests for utility functions and helper files.
+- **[Vitest](https://vitest.dev/) & [Testing Library](https://testing-library.com/)**: Our unit test runner. It reuses `vite.config.js`, so tests compile Svelte and TypeScript exactly the way the app does. See [Writing unit tests](#writing-unit-tests).
 - **[SvelteKit Superforms](https://superforms.rocks/)**: Form state management library for SvelteKit, used to handle form loading states, bindings, validation, and progressive enhancement.
 - **[Zod](https://zod.dev/)**: A schema declaration and validation library, used to declare form schemas and validate client/server payloads.
 - **[Formsnap](https://formsnap.dev/)**: Accessible, accessible-first form builder library for Svelte, integrating SvelteKit-Superforms validation with shadcn/bits-ui components.
@@ -110,11 +110,29 @@ yarn build
 
 Open [http://localhost:5173](http://localhost:5173) with your browser to see the result for `yarn dev` or `yarn start`. You can start editing any page or component, and when running in development mode, your changes will be reflected in the browser automatically.
 
+### Writing unit tests
+
+Unit tests live in `__tests__/` and run with [Vitest](https://vitest.dev/). Its settings are the `test` block at the bottom of `vite.config.js`.
+
+```bash
+yarn test                                    # run every unit test once
+npx vitest --project unit                    # watch mode: re-runs the affected tests as you save
+npx vitest run __tests__/collections.test.ts # just one file
+```
+
+The setup favours tests a newcomer can read and trust over raw speed:
+
+- **Nothing is global.** Each file imports what it uses: `import { describe, it, expect, vi } from 'vitest'`.
+- **Every test starts with fresh mocks.** Before each test, Vitest clears every mock's recorded calls, resets `vi.fn()`s to the implementation they were created with, and puts back anything replaced with `vi.spyOn`, `vi.stubGlobal` or `vi.stubEnv`. One test's `mockReturnValue` can't leak into the next, and you don't need `vi.clearAllMocks()` in a `beforeEach`. The flip side is that behaviour a mock should always have belongs in `vi.fn(impl)` (e.g. `vi.fn(async () => ({ docs: [] }))`) or in a `beforeEach`, never in a `.mockResolvedValue(...)` at the top of the file, which is wiped before the first test.
+- **`vi.mock(...)` runs before your imports**, wherever it is written in the file, so the module under test only ever sees the mock. A variable that a mock factory uses straight away must be created with `vi.hoisted(() => ...)` (see `__tests__/routes.test.ts`).
+- **Mocks every test needs** (Firebase, SendGrid, SvelteKit's `$app/*` modules, the env variables) live in `__tests__/setup.ts`. A test file can `vi.mock` the same module again to replace one for that file.
+- Vitest throws if code reads an export that a `vi.mock` factory didn't define. The error names the missing export, which you can add to the factory.
+
 ## Code Organization: Helpers, Services, and Where New Code Should Go
 
 If you're new to this codebase, one question comes up constantly: **"I need to write some code — where does it go?"** This section answers that.
 
-Historically, a lot of this app's logic lived directly inside `.svelte` files: a component's `<script>` block would fetch data from Firestore, figure out what that data meant (e.g. "is this class full?"), and render it, all tangled together. That's fast to write, but it makes files huge (many were 500–1,000 lines), hard to read, and nearly impossible to unit test — you can't write a quick, automated Jest test for logic that's buried inside a Svelte component and calls the live database directly.
+Historically, a lot of this app's logic lived directly inside `.svelte` files: a component's `<script>` block would fetch data from Firestore, figure out what that data meant (e.g. "is this class full?"), and render it, all tangled together. That's fast to write, but it makes files huge (many were 500–1,000 lines), hard to read, and nearly impossible to unit test — you can't write a quick, automated unit test for logic that's buried inside a Svelte component and calls the live database directly.
 
 To fix this, every new (or newly-touched) piece of logic gets split into one of three places, based on two simple questions: **does it touch the network, and does it write to the database?**
 
@@ -140,7 +158,7 @@ Server-side loads (`+page.server.ts`) read with the Admin SDK instead, so their 
 
 **Why this matters, especially for a small, rotating volunteer team:**
 
-- **Testability without a real database.** Our Jest tests shouldn't need an internet connection or a live Firestore/emulator instance to run — that would make the whole test suite slow, flaky, and dependent on specific data existing. By funneling every Firestore call through a service function, a test can "mock" (fake) the `firebase/firestore` module — see any `__tests__/*Service.test.ts` file — and check that our code calls the database correctly, _including what happens when a write fails_ (permission denied, network error, missing document), all in milliseconds, with nothing real running.
+- **Testability without a real database.** Our unit tests shouldn't need an internet connection or a live Firestore/emulator instance to run — that would make the whole test suite slow, flaky, and dependent on specific data existing. By funneling every Firestore call through a service function, a test can "mock" (fake) the `firebase/firestore` module — see any `__tests__/*Service.test.ts` file — and check that our code calls the database correctly, _including what happens when a write fails_ (permission denied, network error, missing document), all in milliseconds, with nothing real running.
 - **One place to fix things.** If we ever rename a Firestore field or restructure a collection, we only need to update the service function(s) that touch it — not hunt through every `.svelte` file that happened to read or write that field.
 - **No copy-pasted queries.** Multiple pages often need the same data (e.g. "this student's registration record"). Without a DAL, that Firestore query gets copy-pasted into several components; when a bug is found and fixed in one copy, the others are silently left behind with the old, buggy version. With a DAL, every caller shares the same `registrationService.fetchRegistration(...)` function, so a fix in one place fixes it everywhere.
 - **Shorter, more readable components.** A `.svelte` file's `<script>` block should mostly be about _what the page does_ and _how it's laid out_ — not the mechanics of database queries.
@@ -152,7 +170,7 @@ Server-side loads (`+page.server.ts`) read with the Admin SDK instead, so their 
 - **A form posts to a form action** in the page's `+page.server.ts` (`/applications?/saveApplication`, `/registrations?/saveRegistration`, `/classes?/saveClass`, `/tokens?/createToken`). The action validates with the same Zod schema the form uses.
 - **Anything else calls an API route** under `src/routes/api/` through a function in the browser-side service (`studentService.enrollStudent` → `/api/enroll`, `tokenService.deleteTokens` → `/api/tokens`, `studentService.checkInStudent` → `/api/checkIn`).
 
-Either way the write itself lives in `src/lib/server/` (`classEnrollments.ts`, `applicationDecisions.ts`, `interviewSlots.ts`, `checkIns.ts`, or the server `<name>Service.ts`), where a Jest test can drive it.
+Either way the write itself lives in `src/lib/server/` (`classEnrollments.ts`, `applicationDecisions.ts`, `interviewSlots.ts`, `checkIns.ts`, or the server `<name>Service.ts`), where a unit test can drive it.
 
 **Why not just let admins write from the browser?** After all, a rule like `allow write: if isAdmin()` does keep everyone else out. The trouble is everything such a rule _can't_ do:
 
@@ -171,9 +189,9 @@ So when a feature needs to save something, add a form action or an API route —
 
 Before adding code to a `.svelte` file, ask:
 
-- **Does it read Firestore (`getDoc`, `getDocs`, `getCountFromServer`, a `query(...)`, etc.) or `fetch` one of our API routes?** → It belongs in a `src/lib/services/*.ts` file, with a Jest test in `__tests__/` that mocks `firebase/firestore` or `fetch` (copy the top of an existing `*Service.test.ts` file to get the mocking pattern right).
-- **Does it write Firestore (`setDoc`, `updateDoc`, `deleteDoc`, `addDoc`)?** → Not from the browser. It belongs in `src/lib/server/`, behind a form action or an API route (see section 3), with a Jest test under `__tests__/server/`.
-- **Is it a calculation or transformation with no side effects?** → It belongs in a `src/lib/helpers/*.ts` file, with a matching Jest test.
+- **Does it read Firestore (`getDoc`, `getDocs`, `getCountFromServer`, a `query(...)`, etc.) or `fetch` one of our API routes?** → It belongs in a `src/lib/services/*.ts` file, with a unit test in `__tests__/` that mocks `firebase/firestore` or `fetch` (copy the top of an existing `*Service.test.ts` file to get the mocking pattern right).
+- **Does it write Firestore (`setDoc`, `updateDoc`, `deleteDoc`, `addDoc`)?** → Not from the browser. It belongs in `src/lib/server/`, behind a form action or an API route (see section 3), with a unit test under `__tests__/server/`.
+- **Is it a calculation or transformation with no side effects?** → It belongs in a `src/lib/helpers/*.ts` file, with a matching unit test.
 - **Is it about what's rendered on screen, or wiring the two above together?** → That's the one thing that _does_ belong in the `.svelte` file itself.
 
 Whenever you add or change a service or helper function, add or update its test in the same commit — a change without a test is much more likely to silently break something down the road once the next volunteer touches that file, since there's no automated check that would catch it.
@@ -363,7 +381,7 @@ Transitioning gbSTEM to a new semester (e.g., from `Spring26` to `Fall26`) is a 
 | website    | `lib/semesterDates.json`                                     | `lib/courses.json`                         |
 | curriculum | — (doesn't need it)                                          | `app/data/courses.json`                    |
 
-Each downstream repo checks its own copies, and the website additionally checks that the copies still _match_ this repo: `gbstem/website`'s `.github/workflows/shared-data.yml` checks out this repo and diffs both files, on every PR there and nightly. No unit test can do that — a Jest run only sees its own checkout — and the nightly run is the point: the failure these files keep having is a rollover that updates admin and forgets a downstream repo, which produces no PR downstream for a PR-triggered check to run on. If you see that job red, the fix is always to re-run the `cp` for the file it names, never to edit either side by hand.
+Each downstream repo checks its own copies, and the website additionally checks that the copies still _match_ this repo: `gbstem/website`'s `.github/workflows/shared-data.yml` checks out this repo and diffs both files, on every PR there and nightly. No unit test can do that — a test run only sees its own checkout — and the nightly run is the point: the failure these files keep having is a rollover that updates admin and forgets a downstream repo, which produces no PR downstream for a PR-triggered check to run on. If you see that job red, the fix is always to re-run the `cp` for the file it names, never to edit either side by hand.
 
 1. In **both the admin and portal repos**, update the `suffix` constant at the top of `src/lib/data/collections.ts` (e.g., `const suffix = 'Fall26'`). The website repo has no `suffix` — it has no Firestore access at all, so it never builds a collection path, and it reads the catalog only from a test rather than slicing it to a half.
 2. In the **admin repo**:
@@ -455,8 +473,7 @@ Below is an alphabetical list of the top-level directories and significant confi
 - **`.husky/`**: Configuration for Husky, managing Git hooks like pre-commit formatting and linting.
 - **`.svelte-kit/`**: Automatically generated directory containing SvelteKit configuration, generated routes, and typings.
 - **`.vscode/`**: Contains Visual Studio Code workspace configuration settings, recommended extensions, and tasks.
-- **`__mocks__/`**: Contains mock implementations for unit testing (e.g., mock SvelteKit modules like `$app/env`, `$app/navigation`).
-- **`__tests__/`**: Contains all of our Jest unit tests (such as utility tests and form validation schema scenario tests). The one exception is **`__tests__/rules/`**, which evaluates `firestore.rules` against a running Firestore emulator rather than mocking it — run those with `yarn test:rules`, not `yarn test`. See [Roles and Authorization](#roles-and-authorization).
+- **`__tests__/`**: Contains all of our Vitest unit tests, plus `setup.ts`, which runs before each test file and holds the mocks every test needs (such as utility tests and form validation schema scenario tests). The one exception is **`__tests__/rules/`**, which evaluates `firestore.rules` against a running Firestore emulator rather than mocking it — run those with `yarn test:rules`, not `yarn test`. See [Roles and Authorization](#roles-and-authorization).
 - **`cypress/`**: Contains the Cypress e2e test suite, test configurations, fixtures, and page object/support configurations.
 - **`docs/`**: Contains design and implementation documentation for current and proposed features.
 - **`node_modules/`**: Automatically generated directory containing the project's dependencies.
@@ -489,17 +506,12 @@ Below is an alphabetical list of the top-level directories and significant confi
 - **`firebase.deploy.json`**: Deploy-only config that sends `firestore.indexes.json` to both of `gbstem-core`'s databases, `(default)` and `gbstem-testing`. Kept apart from `firebase.json` because the emulator ignores rules when given more than one database.
 - **`firestore.indexes.json`**: Declarative composite index definitions for Cloud Firestore, deployed to both databases via `firebase deploy --config firebase.deploy.json --only firestore:indexes` (see [Deploying rules and indexes](#deploying-rules-and-indexes)). Indexes are keyed by collection ID, so they cover every semester's subcollections automatically.
 - **`firestore.rules`**: Firebase security rules defining read/write permissions for the Cloud Firestore database. This is applied by the Firebase emulators for local testing, but needs to be manually pushed to production because it has to be merged with the `curriculum` repo version of this file in production (simple copy-and-paste). Covered by `yarn test:rules` — see [Roles and Authorization](#roles-and-authorization) before changing anything in it.
-- **`jest-transform-esm-to-cjs.cjs`**: Custom Jest transformer that transpiles ESM JavaScript files from `node_modules/svelte` into CommonJS for the Jest testing environment.
-- **`jest-transform-svelte-module.cjs`**: Custom Jest transformer for compiling Svelte 5 component modules for the Jest testing environment.
-- **`jest.config.ts`**: The configuration file for our Jest testing environment, specifically tailored to work alongside TypeScript and Svelte.
-- **`jest.rules.config.ts`**: A second Jest configuration for the security-rules suite (`yarn test:rules`). Separate because those tests need the Firestore emulator running, where every other suite mocks Firestore and needs nothing installed.
-- **`jest.setup.ts`**: Initial setup code that runs before our Jest tests, importing tools like `@testing-library/jest-dom` for custom DOM matchers.
 - **`LICENSE.md`**: License terms under which this project's code is distributed.
 - **`package.json`**: Defines the project's details, scripts, and dependencies (the npm packages we rely on).
 - **`postcss.config.js`**: Configuration for PostCSS, typically used for transforming CSS with plugins.
 - **`prettier.config.js`**: Configuration rules for Prettier, ensuring consistent code formatting across the project.
 - **`README.md`**: You are reading this file! It contains the project's onboarding documentation.
-- **`TEST_PLAN.md`**: A comprehensive test plan outlining testing strategies, test scenarios, coverage, and instructions for running Jest and Cypress tests.
+- **`TEST_PLAN.md`**: A comprehensive test plan outlining testing strategies, test scenarios, coverage, and instructions for running the Cypress tests.
 - **`tsconfig.json`**: Configuration settings for the TypeScript compiler.
-- **`vite.config.js`**: Vite configuration file for compiling, bundling, and configuring build plugins, including SvelteKit's own configuration (adapter, compiler options) passed to the `sveltekit()` plugin.
+- **`vite.config.js`**: Vite configuration file for compiling, bundling, and configuring build plugins, including SvelteKit's own configuration (adapter, compiler options) passed to the `sveltekit()` plugin. Its `test` block configures Vitest: a `unit` project (`yarn test`) and a `rules` project (`yarn test:rules`, which needs the Firestore emulator).
 - **`yarn.lock`**: An automatically generated file that locks down the exact versions of dependencies used, ensuring that all developers have identical, reproducible environments.

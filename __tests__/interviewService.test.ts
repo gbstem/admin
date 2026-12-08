@@ -1,20 +1,20 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { currentSemester } from '#lib/data/collections.js'
 import { interviewService } from '#lib/services/interviewService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(() => ({})),
-  doc: jest.fn(() => ({})),
-  query: jest.fn(() => ({})),
-  where: jest.fn((...args) => args),
-  getDocs: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})),
+  doc: vi.fn(() => ({})),
+  query: vi.fn(() => ({})),
+  where: vi.fn((...args) => args),
+  getDocs: vi.fn(),
 }))
 
 describe('interviewService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   describe('fetchInterviewSlots', () => {
@@ -29,7 +29,7 @@ describe('interviewService (Data Access Layer)', () => {
           }),
         },
       ]
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce({
         forEach: (cb: any) => mockDocs.forEach(cb),
       })
 
@@ -51,7 +51,7 @@ describe('interviewService (Data Access Layer)', () => {
         },
         { id: 'broken', data: () => ({}) },
       ]
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce({
         docs: mockDocs,
       })
 
@@ -89,7 +89,7 @@ describe('interviewService (Data Access Layer)', () => {
           }),
         },
       ]
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce({
         docs: mockDocs,
       })
 
@@ -117,7 +117,7 @@ describe('interviewService (Data Access Layer)', () => {
     ]
 
     it('asks once for every candidate and keys the addresses by application', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: () =>
           Promise.resolve({
@@ -129,7 +129,7 @@ describe('interviewService (Data Access Layer)', () => {
         interviewService.fetchIntervieweeEmails(interviewees),
       ).resolves.toEqual({ 'uid-a': 'a@example.com' })
       expect(global.fetch).toHaveBeenCalledTimes(1)
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/resolveEmails')
       expect(JSON.parse(init.body)).toEqual({
         intent: 'applicants',
@@ -151,13 +151,13 @@ describe('interviewService (Data Access Layer)', () => {
 
   describe('slot writes', () => {
     const respond = (body: unknown, ok = true) =>
-      (global.fetch as jest.Mock).mockResolvedValueOnce({
+      (global.fetch as Mock).mockResolvedValueOnce({
         ok,
         statusText: 'Forbidden',
         json: async () => body,
       })
     const sent = () => {
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/interviewSlot')
       return { method: init.method, body: JSON.parse(init.body) }
     }

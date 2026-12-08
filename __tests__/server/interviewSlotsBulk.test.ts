@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
 // createOpenInterviewSlots and deleteOpenInterviewSlots: the availability
 // grid's saves. Firestore is an in-memory map of path -> document, read and
 // written through a transaction that supports what these two use: getAll,
@@ -13,7 +15,7 @@ const snapshot = (path: string) => ({
 })
 
 const mockTransaction = {
-  get: jest.fn(async (query: { where: [string, unknown] }) => {
+  get: vi.fn(async (query: { where: [string, unknown] }) => {
     const [field, value] = query.where
     return {
       docs: Object.keys(docs)
@@ -21,19 +23,19 @@ const mockTransaction = {
         .map(snapshot),
     }
   }),
-  getAll: jest.fn(async (...refs: { path: string }[]) =>
+  getAll: vi.fn(async (...refs: { path: string }[]) =>
     refs.map((ref) => snapshot(ref.path)),
   ),
-  set: jest.fn((ref: { path: string }, data: any) => {
+  set: vi.fn((ref: { path: string }, data: any) => {
     docs[ref.path] = data
   }),
-  delete: jest.fn((ref: { path: string }) => {
+  delete: vi.fn((ref: { path: string }) => {
     delete docs[ref.path]
   }),
 }
-const mockAccountName = jest.fn()
+const mockAccountName = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     doc: (path: string) => ({ path, id: path.split('/').at(-1) }),
     collection: () => ({
@@ -47,13 +49,13 @@ jest.mock('#lib/server/firebase.js', () => ({
     },
   },
 }))
-jest.mock('#lib/server/userProfile.js', () => ({
+vi.mock('#lib/server/userProfile.js', () => ({
   accountName: (...args: any[]) => mockAccountName(...args),
 }))
-jest.mock('#lib/server/accountEmail.js', () => ({
-  resolveAccountEmail: jest.fn(),
+vi.mock('#lib/server/accountEmail.js', () => ({
+  resolveAccountEmail: vi.fn(),
 }))
-jest.mock('#lib/server/email.js', () => ({ sendEmail: jest.fn() }))
+vi.mock('#lib/server/email.js', () => ({ sendEmail: vi.fn() }))
 
 import {
   currentSemester,
@@ -94,7 +96,6 @@ const T2 = at('2026-10-05T18:15:00.000Z')
 const T3 = at('2026-10-05T18:30:00.000Z')
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockTransactions.count = 0
   for (const key of Object.keys(docs)) delete docs[key]
   mockAccountName.mockResolvedValue('Jane Doe')

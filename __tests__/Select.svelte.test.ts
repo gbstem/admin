@@ -1,10 +1,16 @@
-// `goto` has to be a spy, and this must be declared BEFORE the imports below:
-// `.svelte.test.ts` files run through jest-transform-svelte-module.cjs, which
-// does plain `ts.transpileModule` compilation with no jest-hoist step, so
-// `jest.mock()` here is NOT hoisted above the imports the way it is in an
-// ordinary `.test.ts`. See the same note in SetInterviewTimesForm.svelte.test.ts.
-jest.mock('$app/navigation', () => ({
-  goto: jest.fn(),
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
+// `goto` has to be a spy so the StatusFilter tests can assert on it.
+vi.mock('$app/navigation', () => ({
+  goto: vi.fn(),
 }))
 
 import { mount, unmount, flushSync, tick } from 'svelte'
@@ -14,7 +20,7 @@ import { page } from '$app/state'
 import SearchableSelect from '#lib/components/SearchableSelect.svelte'
 import StatusFilter from '#lib/components/StatusFilter.svelte'
 
-const gotoMock = goto as unknown as jest.Mock
+const gotoMock = goto as unknown as Mock
 
 // `filterOptionsBy` is debounced by 150ms, so the option list only reflects a
 // newly typed value after that window.
@@ -68,7 +74,7 @@ describe('SearchableSelect', () => {
   }
 
   it('does not commit a selection while the user is typing', async () => {
-    const onchange = jest.fn()
+    const onchange = vi.fn()
     const input = mountSelect({ value: 'all', onchange })
 
     fireEvent.focusIn(input)
@@ -83,7 +89,7 @@ describe('SearchableSelect', () => {
   })
 
   it('does not commit a selection when the box is cleared', async () => {
-    const onchange = jest.fn()
+    const onchange = vi.fn()
     const input = mountSelect({ value: 'incomplete', onchange })
 
     fireEvent.focusIn(input)
@@ -96,7 +102,7 @@ describe('SearchableSelect', () => {
   })
 
   it('commits when an option is clicked', async () => {
-    const onchange = jest.fn()
+    const onchange = vi.fn()
     const input = mountSelect({ value: 'incomplete', onchange })
 
     fireEvent.focusIn(input)
@@ -111,7 +117,7 @@ describe('SearchableSelect', () => {
   })
 
   it('commits the highlighted option on Enter', async () => {
-    const onchange = jest.fn()
+    const onchange = vi.fn()
     const input = mountSelect({ value: '', onchange })
 
     fireEvent.focusIn(input)

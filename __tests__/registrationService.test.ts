@@ -1,25 +1,22 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { registrationService } from '#lib/services/registrationService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(() => ({})),
-  getDoc: jest.fn(),
-  setDoc: jest.fn(),
-  runTransaction: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(() => ({})),
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
+  runTransaction: vi.fn(),
 }))
 
 describe('admin registrationService (Data Access Layer)', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   describe('fetchRegistration', () => {
     it('returns registration data when the document exists', async () => {
       const mockData = {
         personal: { studentFirstName: 'Alice' },
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockData,
       })
@@ -32,7 +29,7 @@ describe('admin registrationService (Data Access Layer)', () => {
     })
 
     it('returns null if the registration document does not exist', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -44,7 +41,7 @@ describe('admin registrationService (Data Access Layer)', () => {
     })
 
     it('propagates errors from getDoc', async () => {
-      ;(firestore.getDoc as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDoc as Mock).mockRejectedValueOnce(
         new Error('network error'),
       )
 
@@ -59,11 +56,11 @@ describe('admin registrationService (Data Access Layer)', () => {
       ({ status, text: async () => JSON.stringify(body) }) as Response
 
     beforeEach(() => {
-      global.fetch = jest.fn()
+      global.fetch = vi.fn()
     })
 
     it("posts the value to the action, in the collection's semester", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce(
+      ;(global.fetch as Mock).mockResolvedValueOnce(
         actionResponse({ type: 'success', status: 200, data: '[{}]' }),
       )
 
@@ -73,7 +70,7 @@ describe('admin registrationService (Data Access Layer)', () => {
         true,
       )
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe(
         '/registrations?/setBypassAgeLimits&id=reg-1&semester=Spring26',
       )
@@ -82,7 +79,7 @@ describe('admin registrationService (Data Access Layer)', () => {
     })
 
     it("throws the action's refusal with its status", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce(
+      ;(global.fetch as Mock).mockResolvedValueOnce(
         actionResponse(
           {
             type: 'error',

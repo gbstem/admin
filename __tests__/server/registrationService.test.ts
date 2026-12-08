@@ -1,23 +1,24 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  where: jest.fn(),
-  orderBy: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockCollection = jest.fn()
-const mockSearchIndex = jest.fn()
-const mockToDateSafe = jest.fn()
-mockToDateSafe.mockImplementation((ts: any) =>
+const mockCollection = vi.fn()
+const mockSearchIndex = vi.fn()
+const mockToDateSafe = vi.fn<(...args: any[]) => any>((ts) =>
   ts && typeof ts.toDate === 'function' ? ts.toDate() : ts,
 )
 
-const mockGetUsers = jest.fn()
-const mockTransaction = { get: jest.fn(), set: jest.fn(), update: jest.fn() }
-const mockAdminDoc = jest.fn((path: string) => ({ path }))
+const mockGetUsers = vi.fn()
+const mockTransaction = { get: vi.fn(), set: vi.fn(), update: vi.fn() }
+const mockAdminDoc = vi.fn((path: string) => ({ path }))
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
     doc: (path: string) => mockAdminDoc(path),
@@ -30,7 +31,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   toDateSafe: (...args: any[]) => mockToDateSafe(...args),
 }))
 
-jest.mock('#lib/server/search.js', () => ({
+vi.mock('#lib/server/search.js', () => ({
   searchIndex: (...args: any[]) => mockSearchIndex(...args),
 }))
 
@@ -56,7 +57,6 @@ const storedRegistration = (overrides: Record<string, unknown> = {}) => ({
 
 describe('registrationService (server Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue(mockQuery)
     mockQuery.where.mockReturnValue(mockQuery)
     mockQuery.orderBy.mockReturnValue(mockQuery)
@@ -295,10 +295,6 @@ describe('registrationService.saveRegistrationEdits', () => {
     },
   }
 
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   it("merges only the form's five field groups into that semester's registration", async () => {
     mockTransaction.get.mockResolvedValue({ exists: true })
 
@@ -328,10 +324,6 @@ describe('registrationService.saveRegistrationEdits', () => {
 })
 
 describe('registrationService.setBypassAgeLimits', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   it("sets the flag on that semester's registration", async () => {
     mockTransaction.get.mockResolvedValue({ exists: true })
 

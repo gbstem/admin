@@ -1,16 +1,16 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { classService } from '#lib/services/classService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(() => ({})),
-  getDoc: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(() => ({})),
+  getDoc: vi.fn(),
 }))
 
 describe('admin classService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   describe('fetchClassData', () => {
@@ -20,7 +20,7 @@ describe('admin classService (Data Access Layer)', () => {
         meetingTimes: [{ seconds: 1779900600 }],
         students: ['s1'],
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockData,
       })
@@ -31,7 +31,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('returns null if class does not exist', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -40,7 +40,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('defaults meetingTimes to an empty array when absent', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => ({ course: 'Python 1' }),
       })
@@ -52,7 +52,7 @@ describe('admin classService (Data Access Layer)', () => {
 
   describe('refreshClassStatuses', () => {
     it('asks /api/classStatuses for the class and returns its statuses', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({ classStatuses: ['ClassNotHeld'] }),
       })
@@ -61,7 +61,7 @@ describe('admin classService (Data Access Layer)', () => {
         'ClassNotHeld',
       ])
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/classStatuses')
       expect(init.method).toBe('POST')
       // Only the class is named: the statuses are the server's to work out.
@@ -69,7 +69,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it("throws the server's message when the refresh is refused", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: 'Not Found',
         json: async () => ({ message: 'Class not found.' }),
@@ -90,7 +90,7 @@ describe('admin classService (Data Access Layer)', () => {
           email: 'alice@example.com',
         },
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockStudent,
       })
@@ -104,7 +104,7 @@ describe('admin classService (Data Access Layer)', () => {
     // registration id in one request for the whole list - never the address
     // stored on the registration.
     it("fills each student's email from their parent account", async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => ({
           personal: {
@@ -114,7 +114,7 @@ describe('admin classService (Data Access Layer)', () => {
           },
         }),
       })
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: () =>
           Promise.resolve({ emails: { 'parent-uid': 'current@example.com' } }),
@@ -126,7 +126,7 @@ describe('admin classService (Data Access Layer)', () => {
         id: 'parent-uid-1',
         email: 'current@example.com',
       })
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/resolveEmails')
       expect(JSON.parse(init.body)).toEqual({
         intent: 'registrationParents',
@@ -136,18 +136,18 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('leaves the email empty when the lookup fails', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => ({
           personal: { studentFirstName: 'a', email: 'stale@example.com' },
         }),
       })
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         status: 500,
         json: () => Promise.resolve({}),
       })
-      jest.spyOn(console, 'error').mockImplementation(() => {})
+      vi.spyOn(console, 'error').mockImplementation(() => {})
 
       const [student] = await classService.fetchStudentList(['parent-uid-1'])
 
@@ -155,7 +155,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('skips student UIDs whose document does not exist', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -172,7 +172,7 @@ describe('admin classService (Data Access Layer)', () => {
         },
         academic: { grade: '5', school: 'Example Elementary' },
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockStudent,
       })
@@ -195,7 +195,7 @@ describe('admin classService (Data Access Layer)', () => {
         id: 'f1',
         students: [],
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockFeedback,
       })
@@ -205,7 +205,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('returns null if the feedback document does not exist', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -214,7 +214,7 @@ describe('admin classService (Data Access Layer)', () => {
     })
 
     it('propagates errors from getDoc', async () => {
-      ;(firestore.getDoc as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDoc as Mock).mockRejectedValueOnce(
         new Error('network error'),
       )
 

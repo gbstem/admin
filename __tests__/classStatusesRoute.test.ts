@@ -1,10 +1,12 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockRefreshClassStatuses = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/classService.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockRefreshClassStatuses = vi.fn()
+
+vi.mock('#lib/server/classService.js', () => ({
   classService: {
     refreshClassStatuses: (...args: any[]) => mockRefreshClassStatuses(...args),
   },
@@ -33,7 +35,6 @@ const call = (user: unknown, body: unknown) =>
   })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockRefreshClassStatuses.mockResolvedValue(['ClassNotHeld'])
 })
 

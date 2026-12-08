@@ -1,21 +1,22 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { studentService } from '#lib/services/studentService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-const mockBatch = { update: jest.fn(), commit: jest.fn() }
+const mockBatch = { update: vi.fn(), commit: vi.fn() }
 
-jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(() => ({})),
-  doc: jest.fn(() => ({})),
-  query: jest.fn(() => ({})),
-  getDoc: jest.fn(),
-  getDocs: jest.fn(),
-  setDoc: jest.fn(),
-  updateDoc: jest.fn(),
-  runTransaction: jest.fn(),
-  writeBatch: jest.fn(() => mockBatch),
-  arrayUnion: jest.fn((val) => val),
-  arrayRemove: jest.fn((val) => val),
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})),
+  doc: vi.fn(() => ({})),
+  query: vi.fn(() => ({})),
+  getDoc: vi.fn(),
+  getDocs: vi.fn(),
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  runTransaction: vi.fn(),
+  writeBatch: vi.fn(() => mockBatch),
+  arrayUnion: vi.fn((val) => val),
+  arrayRemove: vi.fn((val) => val),
 }))
 
 function mockQuerySnapshot(docs: any[]) {
@@ -24,25 +25,24 @@ function mockQuerySnapshot(docs: any[]) {
 
 describe('studentService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     // clearAllMocks() only clears call history, not queued
     // mockResolvedValueOnce/mockReturnValueOnce implementations - reset these
     // explicitly so an unconsumed queued value from one test can't leak into
     // the next (arrayUnion/arrayRemove are stable passthroughs and don't
     // need resetting).
-    ;(firestore.getDoc as jest.Mock).mockReset()
-    ;(firestore.getDocs as jest.Mock).mockReset()
-    ;(firestore.setDoc as jest.Mock).mockReset()
-    ;(firestore.updateDoc as jest.Mock).mockReset()
-    ;(firestore.runTransaction as jest.Mock).mockReset()
+    ;(firestore.getDoc as Mock).mockReset()
+    ;(firestore.getDocs as Mock).mockReset()
+    ;(firestore.setDoc as Mock).mockReset()
+    ;(firestore.updateDoc as Mock).mockReset()
+    ;(firestore.runTransaction as Mock).mockReset()
     mockBatch.update.mockReset()
     mockBatch.commit.mockReset().mockResolvedValue(undefined)
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   describe('fetchParentEmails', () => {
     it('asks for the parent account behind each registration', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: () =>
           Promise.resolve({ emails: { 'parent-uid': 'parent@example.com' } }),
@@ -57,7 +57,7 @@ describe('studentService (Data Access Layer)', () => {
         'parent-uid-1': 'parent@example.com',
         'parent-uid-2': 'parent@example.com',
       })
-      const [, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [, init] = (global.fetch as Mock).mock.calls[0]
       expect(JSON.parse(init.body)).toEqual({
         intent: 'registrationParents',
         uids: ['parent-uid'],
@@ -71,7 +71,7 @@ describe('studentService (Data Access Layer)', () => {
 
   describe('fetchClassInstructorEmail', () => {
     it('asks for the instructor under the class-instructors intent', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: () =>
           Promise.resolve({ emails: { 'inst-uid': 'inst@example.com' } }),
@@ -80,7 +80,7 @@ describe('studentService (Data Access Layer)', () => {
       await expect(
         studentService.fetchClassInstructorEmail('class-1', 'inst-uid'),
       ).resolves.toBe('inst@example.com')
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/resolveEmails')
       expect(JSON.parse(init.body)).toEqual({
         intent: 'classInstructors',
@@ -90,7 +90,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('returns null when the uid names no account', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve({ emails: { 'inst-uid': null } }),
       })
@@ -103,7 +103,7 @@ describe('studentService (Data Access Layer)', () => {
     // Must throw rather than return null: null means "no such account", and a
     // refused or failed lookup must not reach the view looking like one.
     it("throws the server's message when the lookup is refused", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         status: 403,
         json: () => Promise.resolve({ message: 'Not allowed' }),
@@ -143,14 +143,14 @@ describe('studentService (Data Access Layer)', () => {
     }: BaseMocksOptions = {}) {
       // getDoc is called for student, then check-in - queue each call's
       // return value in that order.
-      ;(firestore.getDoc as jest.Mock)
+      ;(firestore.getDoc as Mock)
         .mockResolvedValueOnce({
           exists: () => studentExists,
           id: 'student-1',
           data: () => studentData,
         })
         .mockResolvedValueOnce(checkInResult)
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(mockQuerySnapshot(classesDocs))
         .mockResolvedValueOnce(attendanceResult)
     }
@@ -223,17 +223,17 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('swallows check-in fetch failures (permission issues) and continues with defaults', async () => {
-      ;(firestore.getDoc as jest.Mock)
+      ;(firestore.getDoc as Mock)
         .mockResolvedValueOnce({
           exists: () => true,
           id: 'student-1',
           data: () => ({ personal: {}, meta: {} }),
         })
         .mockRejectedValueOnce(new Error('permission-denied'))
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(mockQuerySnapshot([]))
         .mockResolvedValueOnce(mockQuerySnapshot([]))
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       const res = await studentService.fetchStudentFullDetails('student-1')
 
@@ -246,17 +246,17 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('swallows attendance/feedback fetch failures (permission issues) and returns empty attendance', async () => {
-      ;(firestore.getDoc as jest.Mock)
+      ;(firestore.getDoc as Mock)
         .mockResolvedValueOnce({
           exists: () => true,
           id: 'student-1',
           data: () => ({ personal: {}, meta: {} }),
         })
         .mockResolvedValueOnce({ exists: () => false })
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(mockQuerySnapshot([]))
         .mockRejectedValueOnce(new Error('permission-denied'))
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
       const res = await studentService.fetchStudentFullDetails('student-1')
 
@@ -269,7 +269,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('propagates a hard failure fetching classes (not caught, unlike check-in/attendance)', async () => {
-      ;(firestore.getDoc as jest.Mock)
+      ;(firestore.getDoc as Mock)
         .mockResolvedValueOnce({
           exists: () => true,
           id: 'student-1',
@@ -281,7 +281,7 @@ describe('studentService (Data Access Layer)', () => {
       // promise - an eagerly-rejected promise here would trip Node's
       // unhandled-rejection guard before Promise.all attaches its handler,
       // since classesPromise (unlike check-in/attendance) has no inline .catch.
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockReturnValueOnce(
           Promise.resolve()
             .then(() => Promise.resolve())
@@ -299,7 +299,7 @@ describe('studentService (Data Access Layer)', () => {
 
   describe('fetchStudentCoursesMap', () => {
     it('maps each enrolled student uid to their course names', async () => {
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce(
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce(
         mockQuerySnapshot([
           {
             id: 'c-1',
@@ -318,7 +318,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('returns an empty map when no classes have students', async () => {
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce(
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce(
         mockQuerySnapshot([
           { id: 'c-1', data: () => ({ course: 'Python 1' }) },
         ]),
@@ -329,7 +329,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('propagates errors from getDocs', async () => {
-      ;(firestore.getDocs as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDocs as Mock).mockRejectedValueOnce(
         new Error('network error'),
       )
 
@@ -351,7 +351,7 @@ describe('studentService (Data Access Layer)', () => {
           }),
         },
       ]
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce(
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce(
         mockQuerySnapshot(mockDocs),
       )
 
@@ -361,7 +361,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it('propagates errors from getDocs', async () => {
-      ;(firestore.getDocs as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDocs as Mock).mockRejectedValueOnce(
         new Error('permission-denied'),
       )
 
@@ -373,7 +373,7 @@ describe('studentService (Data Access Layer)', () => {
 
   describe('enrollStudent', () => {
     it('asks /api/enroll to enroll the registration in the class, by id alone', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({ emailSent: true }),
       })
@@ -382,7 +382,7 @@ describe('studentService (Data Access Layer)', () => {
         { emailSent: true },
       )
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/enroll')
       expect(init.method).toBe('POST')
       expect(JSON.parse(init.body)).toEqual({
@@ -393,7 +393,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it("throws the route's refusal", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: 'Not Found',
         json: async () => ({ message: 'That class no longer exists.' }),
@@ -407,14 +407,14 @@ describe('studentService (Data Access Layer)', () => {
 
   describe('dropStudentFromClass', () => {
     it('asks /api/enroll to drop the registration from the class', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({}),
       })
 
       await studentService.dropStudentFromClass('c-1', 's-1')
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/enroll')
       expect(init.method).toBe('DELETE')
       expect(JSON.parse(init.body)).toEqual({
@@ -425,7 +425,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it("throws the route's refusal, falling back to the status text", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: 'Forbidden',
         json: async () => {
@@ -440,7 +440,7 @@ describe('studentService (Data Access Layer)', () => {
   })
   describe('checkInStudent', () => {
     it('checks the student in through /api/checkIn, naming only the student', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           checkedInAt: '2026-10-20T12:00:00.000Z',
@@ -450,7 +450,7 @@ describe('studentService (Data Access Layer)', () => {
 
       const checkIn = await studentService.checkInStudent('s-1')
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/checkIn')
       expect(init.method).toBe('POST')
       // No time and no meals: both are the server's to decide.
@@ -462,7 +462,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it("throws the server's message when the check-in is refused", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: 'Not Found',
         json: async () => ({ message: 'That student has no registration.' }),
@@ -476,7 +476,7 @@ describe('studentService (Data Access Layer)', () => {
 
   describe('updateStudentMeal', () => {
     it('records the meal through /api/checkIn', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true })
+      ;(global.fetch as Mock).mockResolvedValueOnce({ ok: true })
 
       await studentService.updateStudentMeal(
         's-1',
@@ -485,7 +485,7 @@ describe('studentService (Data Access Layer)', () => {
         true,
       )
 
-      const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+      const [url, init] = (global.fetch as Mock).mock.calls[0]
       expect(url).toBe('/api/checkIn')
       expect(init.method).toBe('PATCH')
       expect(JSON.parse(init.body)).toEqual({
@@ -497,7 +497,7 @@ describe('studentService (Data Access Layer)', () => {
     })
 
     it("throws the server's message when the update is refused", async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: 'Not Found',
         json: async () => ({ message: 'That student is not checked in.' }),

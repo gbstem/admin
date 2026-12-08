@@ -1,22 +1,24 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
 const docs: Record<string, any> = {}
 const writes: { op: string; path: string; data: any; options?: any }[] = []
 const mockTransaction = {
-  get: jest.fn(async (ref: { path: string }) => ({
+  get: vi.fn(async (ref: { path: string }) => ({
     exists: ref.path in docs,
     data: () => docs[ref.path],
   })),
-  set: jest.fn((ref: { path: string }, data: any, options?: any) => {
+  set: vi.fn((ref: { path: string }, data: any, options?: any) => {
     writes.push({ op: 'set', path: ref.path, data, options })
   }),
-  update: jest.fn((ref: { path: string }, data: any) => {
+  update: vi.fn((ref: { path: string }, data: any) => {
     writes.push({ op: 'update', path: ref.path, data })
   }),
 }
-const mockRunTransaction = jest.fn(
-  (fn: (t: typeof mockTransaction) => unknown) => fn(mockTransaction),
+const mockRunTransaction = vi.fn((fn: (t: typeof mockTransaction) => unknown) =>
+  fn(mockTransaction),
 )
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     doc: (path: string) => ({ path }),
     runTransaction: (fn: any) => mockRunTransaction(fn),
@@ -72,7 +74,6 @@ const decidedAs = (id: string, decision: Data.Decision) => ({
 })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   writes.length = 0
   for (const key of Object.keys(docs)) delete docs[key]
 })

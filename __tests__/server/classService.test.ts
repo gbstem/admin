@@ -1,24 +1,26 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  where: jest.fn(),
-  orderBy: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockCollection = jest.fn()
-const mockSearchIndex = jest.fn()
+const mockCollection = vi.fn()
+const mockSearchIndex = vi.fn()
 
-const mockGetUsers = jest.fn()
+const mockGetUsers = vi.fn()
 
 const mockTransaction = {
-  get: jest.fn(),
-  set: jest.fn(),
-  update: jest.fn(),
+  get: vi.fn(),
+  set: vi.fn(),
+  update: vi.fn(),
 }
-const mockAdminDoc = jest.fn((path: string) => ({ path }))
+const mockAdminDoc = vi.fn((path: string) => ({ path }))
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
     doc: (path: string) => mockAdminDoc(path),
@@ -30,7 +32,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   },
 }))
 
-jest.mock('#lib/server/search.js', () => ({
+vi.mock('#lib/server/search.js', () => ({
   searchIndex: (...args: any[]) => mockSearchIndex(...args),
 }))
 
@@ -58,7 +60,6 @@ const storedClass = (overrides: Record<string, unknown> = {}) => ({
 
 describe('classService (server Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue(mockQuery)
     mockQuery.where.mockReturnValue(mockQuery)
     mockQuery.orderBy.mockReturnValue(mockQuery)
@@ -178,10 +179,6 @@ describe('classService.saveClassEdits', () => {
     online: true,
   } as const
 
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   it("merges only the form's fields into that semester's class", async () => {
     mockTransaction.get.mockResolvedValue({ exists: true })
 
@@ -221,10 +218,6 @@ describe('classService.refreshClassStatuses', () => {
   const timestamp = (date: Date) => ({ toDate: () => date })
   const stored = (klass: Record<string, unknown>) =>
     mockTransaction.get.mockResolvedValue({ exists: true, data: () => klass })
-
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
 
   it('works the statuses out from the stored class and writes them', async () => {
     stored({

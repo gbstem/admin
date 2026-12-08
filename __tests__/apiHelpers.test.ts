@@ -1,4 +1,13 @@
 import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest'
+import {
   verifyAdmin,
   verifyAuthenticated,
   handleApiError,
@@ -87,10 +96,10 @@ describe('apiHelpers', () => {
   })
 
   describe('handleApiError', () => {
-    let consoleSpy: jest.SpyInstance
+    let consoleSpy: MockInstance
 
     beforeEach(() => {
-      consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+      consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     })
 
     afterEach(() => {

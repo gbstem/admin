@@ -1,19 +1,21 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-const mockSaveApplicationEdits = jest.fn()
-const mockSaveRegistrationEdits = jest.fn()
-const mockSetBypassAgeLimits = jest.fn()
-const mockSaveClassEdits = jest.fn()
-const mockCreateToken = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/applicationService.js', () => ({
+const mockSaveApplicationEdits = vi.fn()
+const mockSaveRegistrationEdits = vi.fn()
+const mockSetBypassAgeLimits = vi.fn()
+const mockSaveClassEdits = vi.fn()
+const mockCreateToken = vi.fn()
+
+vi.mock('#lib/server/applicationService.js', () => ({
   applicationService: {
     saveApplicationEdits: (...args: any[]) => mockSaveApplicationEdits(...args),
   },
 }))
 
-jest.mock('#lib/server/registrationService.js', () => ({
+vi.mock('#lib/server/registrationService.js', () => ({
   registrationService: {
     saveRegistrationEdits: (...args: any[]) =>
       mockSaveRegistrationEdits(...args),
@@ -21,13 +23,13 @@ jest.mock('#lib/server/registrationService.js', () => ({
   },
 }))
 
-jest.mock('#lib/server/classService.js', () => ({
+vi.mock('#lib/server/classService.js', () => ({
   classService: {
     saveClassEdits: (...args: any[]) => mockSaveClassEdits(...args),
   },
 }))
 
-jest.mock('#lib/server/tokenService.js', () => ({
+vi.mock('#lib/server/tokenService.js', () => ({
   tokenService: {
     createToken: (...args: any[]) => mockCreateToken(...args),
   },

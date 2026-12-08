@@ -1,13 +1,15 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  orderBy: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockCollection = jest.fn()
+const mockCollection = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
   },
@@ -17,7 +19,6 @@ import { announcementService } from '#lib/server/announcementService.js'
 
 describe('announcementService (server Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue(mockQuery)
     mockQuery.orderBy.mockReturnValue(mockQuery)
     mockQuery.limit.mockReturnValue(mockQuery)

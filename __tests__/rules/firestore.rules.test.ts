@@ -1,4 +1,13 @@
 import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest'
+import {
   assertFails,
   assertSucceeds,
   initializeTestEnvironment,
@@ -100,14 +109,12 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-  jest.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
 })
 
 afterAll(async () => {
   await testEnv?.cleanup()
-  ;(console.error as any).mockRestore?.()
-  ;(console.warn as any).mockRestore?.()
 })
 
 beforeEach(async () => {

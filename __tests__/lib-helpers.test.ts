@@ -1,7 +1,20 @@
-// Mock Svelte Stores
-const readableResets: Array<() => void> = []
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  afterAll,
+  vi,
+  type Mock,
+} from 'vitest'
 
-jest.mock('svelte/store', () => {
+// Mock Svelte Stores. vi.hoisted because the svelte/store mock below, which
+// Vitest moves above every import, pushes into this list.
+const readableResets = vi.hoisted(() => [] as Array<() => void>)
+
+vi.mock('svelte/store', () => {
   const get = (store: any) => {
     let value: any
     store.subscribe((v: any) => {
@@ -57,25 +70,26 @@ jest.mock('svelte/store', () => {
 })
 
 // Mock firebase/app
-jest.mock('firebase/app', () => ({
-  initializeApp: jest.fn(),
+vi.mock('firebase/app', () => ({
+  initializeApp: vi.fn(),
+  getApps: vi.fn(() => []),
 }))
 
 // Mock firebase/auth
 let authStateChangedCallback: any = null
-const mockAuth = {
+const mockAuth = vi.hoisted(() => ({
   currentUser: null,
-}
-jest.mock('firebase/auth', () => ({
-  initializeAuth: jest.fn(() => mockAuth),
-  onAuthStateChanged: jest.fn((_authObj: any, callback: any) => {
+}))
+vi.mock('firebase/auth', () => ({
+  initializeAuth: vi.fn(() => mockAuth),
+  onAuthStateChanged: vi.fn((_authObj: any, callback: any) => {
     authStateChangedCallback = callback
-    return jest.fn() // unsubscribe
+    return vi.fn() // unsubscribe
   }),
 }))
 
 // Mock firebase/firestore
-jest.mock('firebase/firestore', () => {
+vi.mock('firebase/firestore', () => {
   class MockTimestamp {
     constructor(
       public seconds: number,
@@ -89,54 +103,60 @@ jest.mock('firebase/firestore', () => {
     }
   }
   return {
-    getFirestore: jest.fn(),
-    doc: jest.fn(),
-    getDoc: jest.fn(),
-    getDocs: jest.fn(),
-    collection: jest.fn(),
-    setDoc: jest.fn(),
-    updateDoc: jest.fn(),
-    arrayUnion: jest.fn((...val: any[]) => val),
+    getFirestore: vi.fn(),
+    doc: vi.fn(),
+    getDoc: vi.fn(),
+    getDocs: vi.fn(),
+    collection: vi.fn(),
+    setDoc: vi.fn(),
+    updateDoc: vi.fn(),
+    arrayUnion: vi.fn((...val: any[]) => val),
     Timestamp: MockTimestamp,
   }
 })
 
-// Mock firebase-admin
-const mockAdminAuth = {
-  verifyIdToken: jest.fn(),
-  createSessionCookie: jest.fn(),
-  verifySessionCookie: jest.fn(),
-  getUser: jest.fn(),
-  setCustomUserClaims: jest.fn(),
-}
-const mockAdminDb = {
-  collection: jest.fn(),
-}
-jest.mock('firebase-admin', () => ({
-  initializeApp: jest.fn(),
+// Mock firebase-admin. vi.hoisted because the factories below use these
+// while the module under test is first imported.
+const { mockAdminAuth, mockAdminDb } = vi.hoisted(() => ({
+  mockAdminAuth: {
+    verifyIdToken: vi.fn(),
+    createSessionCookie: vi.fn(),
+    verifySessionCookie: vi.fn(),
+    getUser: vi.fn(),
+    setCustomUserClaims: vi.fn(),
+  },
+  mockAdminDb: {
+    collection: vi.fn(),
+  },
+}))
+vi.mock('firebase-admin', () => ({
+  initializeApp: vi.fn(),
   credential: {
-    cert: jest.fn(),
+    cert: vi.fn(),
   },
 }))
 
-jest.mock('firebase-admin/auth', () => ({
-  getAuth: jest.fn(() => mockAdminAuth),
+vi.mock('firebase-admin/auth', () => ({
+  getAuth: vi.fn(() => mockAdminAuth),
 }))
 
-jest.mock('firebase-admin/firestore', () => ({
-  getFirestore: jest.fn(() => mockAdminDb),
+vi.mock('firebase-admin/firestore', () => ({
+  DocumentReference: class {},
+  Query: class {},
+  CollectionReference: class {},
+  getFirestore: vi.fn(() => mockAdminDb),
 }))
 
 // Mock lodash-es
-jest.mock('lodash-es', () => ({
+vi.mock('lodash-es', () => ({
   capitalize: (str: string) => str.charAt(0).toUpperCase() + str.slice(1),
   lowerCase: (str: string) => str.replace(/[-_]/g, ' ').toLowerCase(),
 }))
 
 // Mock #lib/stores
-jest.mock('#lib/stores.js', () => ({
+vi.mock('#lib/stores.js', () => ({
   alert: {
-    trigger: jest.fn(),
+    trigger: vi.fn(),
   },
 }))
 
@@ -256,13 +276,12 @@ describe('sendClassReminders', () => {
   })
 
   beforeEach(() => {
-    global.confirm = jest.fn()
-    global.fetch = jest.fn()
-    jest.clearAllMocks()
+    global.confirm = vi.fn()
+    global.fetch = vi.fn()
   })
 
   it('does nothing if confirm is cancelled', () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(false)
+    ;(global.confirm as Mock).mockReturnValue(false)
 
     sendClassReminder({
       instructorName: 'test instructor',
@@ -277,7 +296,7 @@ describe('sendClassReminders', () => {
   })
 
   it('triggers error alert if nextMeetingTime is No Upcoming Classes', () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
+    ;(global.confirm as Mock).mockReturnValue(true)
 
     sendClassReminder({
       instructorName: 'test instructor',
@@ -294,8 +313,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends instructor reminder successfully', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: true,
       json: async () => ({}),
     })
@@ -314,7 +333,7 @@ describe('sendClassReminders', () => {
       expect.any(Object),
     )
     // The instructor is named by uid alone; the server resolves the address.
-    const [, init] = (global.fetch as jest.Mock).mock.calls[0]
+    const [, init] = (global.fetch as Mock).mock.calls[0]
     const body = JSON.parse(init.body)
     expect(body.instructorUid).toBe('inst-uid')
     expect(body).not.toHaveProperty('email')
@@ -327,8 +346,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends instructor reminder failed', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: false,
       json: async () => ({ message: 'Some error' }),
     })
@@ -346,8 +365,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends to all students if no studentName/studentId specified in opts but studentList exists', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: true,
       json: async () => ({}),
     })
@@ -370,7 +389,7 @@ describe('sendClassReminders', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2)
     // Each reminder names its registration; the server mails the parent
     // account behind it at that account's current address.
-    const bodies = (global.fetch as jest.Mock).mock.calls.map(([, init]) =>
+    const bodies = (global.fetch as Mock).mock.calls.map(([, init]) =>
       JSON.parse(init.body),
     )
     expect(bodies.map((body) => body.registrationId)).toEqual([
@@ -387,8 +406,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends to all students triggers error when fetch fails', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: false,
       json: async () => ({ message: 'Failed student' }),
     })
@@ -409,8 +428,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends to single student if studentName and studentId are specified', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: true,
       json: async () => ({}),
     })
@@ -440,8 +459,8 @@ describe('sendClassReminders', () => {
   })
 
   it('sends to single student triggers error when fetch fails', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValue({
+    ;(global.confirm as Mock).mockReturnValue(true)
+    ;(global.fetch as Mock).mockResolvedValue({
       ok: false,
       json: async () => ({ message: 'Failed single' }),
     })
@@ -496,7 +515,6 @@ describe('client firebase store', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    jest.clearAllMocks()
     readableResets.forEach((reset) => reset())
   })
 
@@ -583,9 +601,9 @@ describe('server firebase verifyToken', () => {
         consumers: [],
       }),
     }
-    const mockGet = jest.fn().mockResolvedValue(mockDoc)
+    const mockGet = vi.fn(async () => mockDoc)
     mockAdminDb.collection.mockReturnValue({
-      doc: jest.fn().mockReturnValue({ get: mockGet }),
+      doc: vi.fn(() => ({ get: mockGet })),
     })
 
     const result = await verifyToken('token123')
@@ -594,9 +612,9 @@ describe('server firebase verifyToken', () => {
 
   it('rejects if token does not exist', async () => {
     const mockDoc = { exists: false }
-    const mockGet = jest.fn().mockResolvedValue(mockDoc)
+    const mockGet = vi.fn(async () => mockDoc)
     mockAdminDb.collection.mockReturnValue({
-      doc: jest.fn().mockReturnValue({ get: mockGet }),
+      doc: vi.fn(() => ({ get: mockGet })),
     })
 
     await expect(verifyToken('token123')).rejects.toBe('fake')
@@ -609,9 +627,9 @@ describe('server firebase verifyToken', () => {
         expires: { toDate: () => new Date(Date.now() - 100000) },
       }),
     }
-    const mockGet = jest.fn().mockResolvedValue(mockDoc)
+    const mockGet = vi.fn(async () => mockDoc)
     mockAdminDb.collection.mockReturnValue({
-      doc: jest.fn().mockReturnValue({ get: mockGet }),
+      doc: vi.fn(() => ({ get: mockGet })),
     })
 
     await expect(verifyToken('token123')).rejects.toBe('expired')
@@ -626,18 +644,20 @@ describe('server firebase verifyToken', () => {
         consumers: ['user1'],
       }),
     }
-    const mockGet = jest.fn().mockResolvedValue(mockDoc)
+    const mockGet = vi.fn(async () => mockDoc)
     mockAdminDb.collection.mockReturnValue({
-      doc: jest.fn().mockReturnValue({ get: mockGet }),
+      doc: vi.fn(() => ({ get: mockGet })),
     })
 
     await expect(verifyToken('token123')).rejects.toBe('consumed')
   })
 
   it('rejects if db get throws error', async () => {
-    const mockGet = jest.fn().mockRejectedValue(new Error('db error'))
+    const mockGet = vi.fn(async () => {
+      throw new Error('db error')
+    })
     mockAdminDb.collection.mockReturnValue({
-      doc: jest.fn().mockReturnValue({ get: mockGet }),
+      doc: vi.fn(() => ({ get: mockGet })),
     })
 
     await expect(verifyToken('token123')).rejects.toBe('unknown')

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { dialogState, actionsState } from '../src/lib/stores.svelte'
 
 describe('stores.svelte', () => {
@@ -28,7 +29,7 @@ describe('stores.svelte', () => {
       const mockAction = {
         name: 'test',
         color: 'red' as const,
-        callback: jest.fn(),
+        callback: vi.fn(),
       }
       actionsState.current = [mockAction]
       expect(actionsState.current).toEqual([mockAction])

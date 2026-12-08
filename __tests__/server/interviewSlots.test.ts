@@ -1,13 +1,15 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
 const docs: Record<string, any> = {}
 const mockTransaction = {
-  get: jest.fn(async (ref: { path: string }) => ({
+  get: vi.fn(async (ref: { path: string }) => ({
     exists: ref.path in docs,
     data: () => docs[ref.path],
   })),
-  set: jest.fn((ref: { path: string }, data: any) => {
+  set: vi.fn((ref: { path: string }, data: any) => {
     docs[ref.path] = data
   }),
-  update: jest.fn((ref: { path: string }, data: any) => {
+  update: vi.fn((ref: { path: string }, data: any) => {
     const next = structuredClone(docs[ref.path])
     for (const [key, value] of Object.entries(data)) {
       const parts = key.split('.')
@@ -17,28 +19,28 @@ const mockTransaction = {
     }
     docs[ref.path] = next
   }),
-  delete: jest.fn((ref: { path: string }) => {
+  delete: vi.fn((ref: { path: string }) => {
     delete docs[ref.path]
   }),
 }
-const mockAccountName = jest.fn()
-const mockResolveAccountEmail = jest.fn()
-const mockSendEmail = jest.fn()
+const mockAccountName = vi.fn()
+const mockResolveAccountEmail = vi.fn()
+const mockSendEmail = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     doc: (path: string) => ({ path, id: path.split('/').at(-1) }),
     runTransaction: (fn: (t: typeof mockTransaction) => unknown) =>
       fn(mockTransaction),
   },
 }))
-jest.mock('#lib/server/userProfile.js', () => ({
+vi.mock('#lib/server/userProfile.js', () => ({
   accountName: (...args: any[]) => mockAccountName(...args),
 }))
-jest.mock('#lib/server/accountEmail.js', () => ({
+vi.mock('#lib/server/accountEmail.js', () => ({
   resolveAccountEmail: (...args: any[]) => mockResolveAccountEmail(...args),
 }))
-jest.mock('#lib/server/email.js', () => ({
+vi.mock('#lib/server/email.js', () => ({
   sendEmail: (...args: any[]) => mockSendEmail(...args),
 }))
 
@@ -74,18 +76,13 @@ const application = (meta: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   for (const key of Object.keys(docs)) delete docs[key]
   mockAccountName.mockResolvedValue('Jane Doe')
   mockResolveAccountEmail.mockImplementation(
     async (uid: string) => `${uid}@test.com`,
   )
   mockSendEmail.mockResolvedValue(undefined)
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('createInterviewSlot', () => {

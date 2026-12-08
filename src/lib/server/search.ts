@@ -10,7 +10,7 @@ import { algoliasearch } from 'algoliasearch'
 
 // Use only a local search instead of Algolia if:
 // 1. Credentials are not set or are default placeholder values
-// 2. Running in test environment (Jest/Playwright/Cypress/etc)
+// 2. Running in test environment (Vitest/Cypress/etc)
 // 3. Explicitly requested via USE_LOCAL_SEARCH or VITE_USE_LOCAL_SEARCH env var
 const isTest =
   typeof process !== 'undefined' &&

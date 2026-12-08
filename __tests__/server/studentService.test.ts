@@ -1,26 +1,27 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  where: jest.fn(),
-  orderBy: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockClassesGet = jest.fn()
+const mockClassesGet = vi.fn()
 const mockClassesQuery = {
-  where: jest.fn(),
+  where: vi.fn(),
   get: (...args: any[]) => mockClassesGet(...args),
 }
-const mockCollection = jest.fn()
-const mockSearchIndex = jest.fn()
-const mockToDateSafe = jest.fn()
-mockToDateSafe.mockImplementation((ts: any) =>
+const mockCollection = vi.fn()
+const mockSearchIndex = vi.fn()
+const mockToDateSafe = vi.fn<(...args: any[]) => any>((ts) =>
   ts && typeof ts.toDate === 'function' ? ts.toDate() : ts,
 )
 
-const mockGetUsers = jest.fn()
+const mockGetUsers = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
   },
@@ -30,7 +31,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   toDateSafe: (...args: any[]) => mockToDateSafe(...args),
 }))
 
-jest.mock('#lib/server/search.js', () => ({
+vi.mock('#lib/server/search.js', () => ({
   searchIndex: (...args: any[]) => mockSearchIndex(...args),
 }))
 
@@ -56,7 +57,6 @@ const storedRegistration = (overrides: Record<string, unknown> = {}) => ({
 
 describe('studentService (server Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockGetUsers.mockImplementation(async (ids: { uid: string }[]) => ({
       users: ids.map(({ uid }) => ({ uid, email: `${uid}@current.example` })),
     }))

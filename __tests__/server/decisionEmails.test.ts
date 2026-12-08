@@ -1,10 +1,12 @@
-const mockResolveAccountEmail = jest.fn()
-const mockSendEmail = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/accountEmail.js', () => ({
+const mockResolveAccountEmail = vi.fn()
+const mockSendEmail = vi.fn()
+
+vi.mock('#lib/server/accountEmail.js', () => ({
   resolveAccountEmail: (...args: any[]) => mockResolveAccountEmail(...args),
 }))
-jest.mock('#lib/server/email.js', () => ({
+vi.mock('#lib/server/email.js', () => ({
   sendEmail: (...args: any[]) => mockSendEmail(...args),
 }))
 
@@ -16,14 +18,9 @@ import { GBSTEM_TIME_ZONE, formatDateShort } from '#lib/utils.js'
 const applicant = { applicationId: 'uid-1', firstName: 'Ada' }
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockResolveAccountEmail.mockResolvedValue('ada@test.com')
   mockSendEmail.mockResolvedValue(undefined)
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('sendDecisionEmail', () => {
@@ -94,7 +91,7 @@ describe('sendDecisionEmail', () => {
       'rejected',
     ] as const) {
       await sendDecisionEmail(applicant, decision)
-      bodies.add(mockSendEmail.mock.calls.at(-1)[0].html)
+      bodies.add(mockSendEmail.mock.calls.at(-1)![0].html)
     }
     expect(bodies.size).toBe(5)
   })

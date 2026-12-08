@@ -57,9 +57,9 @@ export function isEmulatorRunning(
 }
 
 /**
- * Jest globalSetup hook for security rules testing (`yarn test:rules`).
+ * Vitest globalSetup hook for security rules testing (`yarn test:rules`).
  *
- * Verifies that the Firestore emulator is reachable before Jest starts
+ * Verifies that the Firestore emulator is reachable before Vitest starts
  * evaluating tests. If not running, fails immediately at startup with an
  * informative message instructing the user to start the emulator.
  */

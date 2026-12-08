@@ -1,7 +1,16 @@
-// Declared before the imports: `.svelte.test.ts` files get no jest-hoist
-// step (see SetInterviewTimesForm.svelte.test.ts).
-jest.mock('#lib/client/firebase.js', () => {
-  const { writable } = require('svelte/store')
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
+// Drives the signed-in user directly (see SetInterviewTimesForm.svelte.test.ts).
+vi.mock('#lib/client/firebase.js', async () => {
+  const { writable } = await import('svelte/store')
   return { user: writable(undefined), auth: {}, db: {} }
 })
 
@@ -34,15 +43,15 @@ describe('InterviewerAvailability', () => {
     container = document.createElement('div')
     document.body.appendChild(container)
     ;(mockUserStore as any).set(undefined)
-    jest.spyOn(interviewService, 'fetchInterviewSlots').mockResolvedValue([])
-    jest.spyOn(interviewService, 'createOpenInterviewSlots').mockResolvedValue({
+    vi.spyOn(interviewService, 'fetchInterviewSlots').mockResolvedValue([])
+    vi.spyOn(interviewService, 'createOpenInterviewSlots').mockResolvedValue({
       created: 6,
       replaced: 0,
       skippedBooked: 0,
       skippedOverlap: 0,
       skippedOutside: 0,
     })
-    jest.spyOn(interviewService, 'deleteOpenInterviewSlots').mockResolvedValue({
+    vi.spyOn(interviewService, 'deleteOpenInterviewSlots').mockResolvedValue({
       deleted: 1,
       skippedBooked: 0,
       skippedNotOwn: 0,
@@ -51,7 +60,6 @@ describe('InterviewerAvailability', () => {
 
   afterEach(() => {
     document.body.removeChild(container)
-    jest.restoreAllMocks()
   })
 
   async function mountSignedIn() {
@@ -83,7 +91,7 @@ describe('InterviewerAvailability', () => {
   }
 
   it('previews the slots a pattern makes over the weeks, and creates them', async () => {
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
       {
         id: 'old',
         date: toLocalISOString(cellInstant(firstWeek, '1:600')),
@@ -110,9 +118,8 @@ describe('InterviewerAvailability', () => {
     await waitFor(() => {
       expect(interviewService.createOpenInterviewSlots).toHaveBeenCalled()
     })
-    const [dates, link] = (
-      interviewService.createOpenInterviewSlots as jest.Mock
-    ).mock.calls[0]
+    const [dates, link] = (interviewService.createOpenInterviewSlots as Mock)
+      .mock.calls[0]
     expect(link).toBe(LINK)
     expect(dates).toEqual(
       [0, 1, 2].flatMap((w) => [
@@ -163,7 +170,7 @@ describe('InterviewerAvailability', () => {
   it('deletes an un-painted open slot from a week, and never a booked one', async () => {
     const open = cellInstant(firstWeek, '2:600')
     const taken = cellInstant(firstWeek, '2:615')
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
       {
         id: 'open-1',
         date: toLocalISOString(open),
