@@ -1,17 +1,19 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  where: jest.fn(),
-  orderBy: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockCollection = jest.fn()
-const mockSearchIndex = jest.fn()
+const mockCollection = vi.fn()
+const mockSearchIndex = vi.fn()
 
-const mockGetUsers = jest.fn()
+const mockGetUsers = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
   },
@@ -20,7 +22,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   },
 }))
 
-jest.mock('#lib/server/search.js', () => ({
+vi.mock('#lib/server/search.js', () => ({
   searchIndex: (...args: any[]) => mockSearchIndex(...args),
 }))
 
@@ -49,7 +51,6 @@ const storedSubRequest = (overrides: Record<string, unknown> = {}) => ({
 
 describe('subRequestService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue(mockQuery)
     mockQuery.where.mockReturnValue(mockQuery)
     mockQuery.orderBy.mockReturnValue(mockQuery)

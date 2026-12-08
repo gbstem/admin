@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import http from 'node:http'
 import globalSetup, {
   getEmulatorHostAndPort,
@@ -9,7 +10,6 @@ describe('globalSetup - Firestore emulator check for rules tests', () => {
 
   afterEach(() => {
     process.env.FIRESTORE_EMULATOR_HOST = originalEnv
-    jest.restoreAllMocks()
   })
 
   describe('getEmulatorHostAndPort', () => {
@@ -128,12 +128,10 @@ describe('globalSetup - Firestore emulator check for rules tests', () => {
       }
 
       process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${address.port}`
-      const exitSpy = jest
+      const exitSpy = vi
         .spyOn(process, 'exit')
         .mockImplementation((() => {}) as any)
-      const consoleSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {})
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
       try {
         await globalSetup()
@@ -146,12 +144,10 @@ describe('globalSetup - Firestore emulator check for rules tests', () => {
 
     it('logs helpful error message and exits with 1 when emulator is not reachable', async () => {
       process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:59998'
-      const exitSpy = jest
+      const exitSpy = vi
         .spyOn(process, 'exit')
         .mockImplementation((() => {}) as any)
-      const consoleSpy = jest
-        .spyOn(console, 'error')
-        .mockImplementation(() => {})
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
       await globalSetup()
 

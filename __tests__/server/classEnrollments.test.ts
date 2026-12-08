@@ -1,13 +1,15 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
 const docs: Record<string, any> = {}
 const mockTransaction = {
-  get: jest.fn(async (ref: { path: string }) => ({
+  get: vi.fn(async (ref: { path: string }) => ({
     exists: ref.path in docs,
     data: () => docs[ref.path],
   })),
-  update: jest.fn(),
+  update: vi.fn(),
 }
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     doc: (path: string) => ({ path }),
     runTransaction: (fn: (t: typeof mockTransaction) => unknown) =>
@@ -29,7 +31,6 @@ const updateOf = (path: string) =>
   mockTransaction.update.mock.calls.find(([ref]) => ref.path === path)?.[1]
 
 beforeEach(() => {
-  jest.clearAllMocks()
   for (const key of Object.keys(docs)) delete docs[key]
 })
 

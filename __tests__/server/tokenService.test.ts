@@ -1,17 +1,19 @@
-const mockGet = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+const mockGet = vi.fn()
 const mockQuery = {
-  orderBy: jest.fn(),
-  where: jest.fn(),
-  limit: jest.fn(),
-  offset: jest.fn(),
+  orderBy: vi.fn(),
+  where: vi.fn(),
+  limit: vi.fn(),
+  offset: vi.fn(),
   get: (...args: any[]) => mockGet(...args),
 }
-const mockCollection = jest.fn()
-const mockBatch = { update: jest.fn(), commit: jest.fn() }
-const mockTransaction = { getAll: jest.fn(), delete: jest.fn() }
-const mockResolveAccountEmails = jest.fn()
+const mockCollection = vi.fn()
+const mockBatch = { update: vi.fn(), commit: vi.fn() }
+const mockTransaction = { getAll: vi.fn(), delete: vi.fn() }
+const mockResolveAccountEmails = vi.fn()
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (...args: any[]) => mockCollection(...args),
     batch: () => mockBatch,
@@ -20,7 +22,7 @@ jest.mock('#lib/server/firebase.js', () => ({
   },
 }))
 
-jest.mock('#lib/server/accountEmails.js', () => ({
+vi.mock('#lib/server/accountEmails.js', () => ({
   resolveAccountEmails: (...args: any[]) => mockResolveAccountEmails(...args),
 }))
 
@@ -56,7 +58,6 @@ describe('parseTokenStatus', () => {
 
 describe('tokenService.fetchTokens', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue(mockQuery)
     mockQuery.orderBy.mockReturnValue(mockQuery)
     mockQuery.where.mockReturnValue(mockQuery)
@@ -176,7 +177,7 @@ describe('tokenService.fetchTokens', () => {
 })
 
 describe('tokenService.createToken', () => {
-  const mockAdd = jest.fn()
+  const mockAdd = vi.fn()
   const now = new Date('2026-10-01T12:00:00Z')
   const values = {
     role: 'reviewer' as const,
@@ -186,7 +187,6 @@ describe('tokenService.createToken', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue({ add: mockAdd })
     mockAdd.mockResolvedValue({ id: 'tok-1' })
   })
@@ -230,7 +230,6 @@ describe('tokenService.createToken', () => {
 
 describe('tokenService.revokeTokens', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue({ doc: (id: string) => ({ id }) })
     mockBatch.commit.mockResolvedValue(undefined)
   })
@@ -261,7 +260,6 @@ describe('tokenService.deleteTokens', () => {
   })
 
   beforeEach(() => {
-    jest.clearAllMocks()
     mockCollection.mockReturnValue({ doc: (id: string) => ({ id }) })
   })
 

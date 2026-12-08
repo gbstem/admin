@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath } from 'node:url'
 import adapter from '@sveltejs/adapter-vercel'
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte'
@@ -44,6 +45,48 @@ const config = ({ command, isPreview }) => ({
     },
   },
   server: { watch: { ignored: ['**/__tests__/**', '**/cypress/**'] } },
+  // Vitest reads its settings from here, so tests compile Svelte, TypeScript
+  // and `#lib/*` imports exactly the way the app does. See "Writing unit tests" in README.md.
+  test: {
+    // Set for novices over speed: every test file imports what it uses
+    // (`import { describe, it, expect, vi } from 'vitest'`) rather than relying
+    // on magic globals, and every test starts from clean mocks, so a
+    // `mockReturnValue` in one test can never leak into the next.
+    globals: false,
+    mockReset: true, // vi.fn(impl) goes back to impl; vi.fn() returns undefined
+    restoreMocks: true, // vi.spyOn(obj, 'method') goes back to the real method
+    unstubGlobals: true, // undoes vi.stubGlobal
+    unstubEnvs: true, // undoes vi.stubEnv
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          // Component tests mount Svelte in a simulated browser (jsdom), which
+          // needs Svelte's browser build, not the server one Node would pick.
+          environment: 'jsdom',
+          include: ['__tests__/**/*.test.ts'],
+          // __tests__/rules needs a running Firestore emulator, where every
+          // other suite mocks Firestore and runs anywhere: `yarn test:rules`.
+          exclude: ['__tests__/rules/**'],
+          setupFiles: ['__tests__/setup.ts'],
+        },
+        resolve: { conditions: ['browser'] },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'rules',
+          environment: 'node',
+          include: ['__tests__/rules/**/*.test.ts'],
+          globalSetup: ['__tests__/rules/globalSetup.ts'],
+          // Rules evaluation goes over the wire to the emulator; the first test
+          // in a file also uploads the ruleset.
+          testTimeout: 20000,
+        },
+      },
+    ],
+  },
 })
 
 export default config

@@ -1,11 +1,13 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockCheckInStudent = jest.fn()
-const mockSetMealServed = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/checkIns.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockCheckInStudent = vi.fn()
+const mockSetMealServed = vi.fn()
+
+vi.mock('#lib/server/checkIns.js', () => ({
   checkInStudent: (...args: any[]) => mockCheckInStudent(...args),
   setMealServed: (...args: any[]) => mockSetMealServed(...args),
 }))
@@ -49,7 +51,6 @@ const meal = {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockCheckInStudent.mockResolvedValue(checkIn)
   mockSetMealServed.mockResolvedValue(undefined)
 })

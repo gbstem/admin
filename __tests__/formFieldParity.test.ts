@@ -16,6 +16,7 @@
 // same Firestore documents through near-identical schemas, so the shape is
 // deliberately kept recognisable between them - but admin's save path differs
 // (see the `editedFields` block at the bottom) and the assertions follow admin.
+import { describe, test, expect } from 'vitest'
 import {
   applicationSchema,
   classSchema,

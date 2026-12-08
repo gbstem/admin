@@ -1,20 +1,22 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockEnrollStudent = jest.fn()
-const mockDropStudent = jest.fn()
-const mockResolveAccountEmail = jest.fn()
-const mockSendEmail = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/classEnrollments.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockEnrollStudent = vi.fn()
+const mockDropStudent = vi.fn()
+const mockResolveAccountEmail = vi.fn()
+const mockSendEmail = vi.fn()
+
+vi.mock('#lib/server/classEnrollments.js', () => ({
   enrollStudent: (...args: any[]) => mockEnrollStudent(...args),
   dropStudent: (...args: any[]) => mockDropStudent(...args),
 }))
-jest.mock('#lib/server/accountEmail.js', () => ({
+vi.mock('#lib/server/accountEmail.js', () => ({
   resolveAccountEmail: (...args: any[]) => mockResolveAccountEmail(...args),
 }))
-jest.mock('#lib/server/email.js', () => ({
+vi.mock('#lib/server/email.js', () => ({
   sendEmail: (...args: any[]) => mockSendEmail(...args),
 }))
 
@@ -66,18 +68,13 @@ const enrollment = (classOverrides: Record<string, unknown> = {}) => ({
 })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockEnrollStudent.mockResolvedValue(enrollment())
   mockDropStudent.mockResolvedValue(undefined)
   mockResolveAccountEmail.mockImplementation(async (uid: string) =>
     uid === 'parent-uid' ? 'parent@test.com' : 'inst@test.com',
   )
   mockSendEmail.mockResolvedValue(undefined)
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('POST /api/enroll', () => {

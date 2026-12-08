@@ -1,22 +1,22 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { userService } from '#lib/services/userService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(() => ({})),
-  getDoc: jest.fn(),
-  setDoc: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(() => ({})),
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
 }))
 
 describe('userService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   describe('fetchUserName', () => {
     it('returns the stored name when the users document exists', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => ({ firstName: 'Demo', lastName: 'Admin' }),
       })
@@ -29,7 +29,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('returns null for accounts predating the users document', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -37,7 +37,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('defaults missing name fields to empty strings', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => ({}),
       })
@@ -49,7 +49,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('propagates read errors', async () => {
-      ;(firestore.getDoc as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDoc as Mock).mockRejectedValueOnce(
         new Error('permission-denied'),
       )
 
@@ -61,7 +61,7 @@ describe('userService (Data Access Layer)', () => {
 
   describe('updateUserName', () => {
     it('merges the name fields so nothing else in the document is clobbered', async () => {
-      ;(firestore.setDoc as jest.Mock).mockResolvedValueOnce(undefined)
+      ;(firestore.setDoc as Mock).mockResolvedValueOnce(undefined)
 
       await userService.updateUserName('uid-1', 'Timmy', 'Turner')
 
@@ -76,7 +76,7 @@ describe('userService (Data Access Layer)', () => {
       // setDoc+merge rather than updateDoc, and no existence precheck: admins
       // created before signup wrote a `users` document would otherwise get
       // `not-found` and be permanently unable to rename themselves.
-      ;(firestore.setDoc as jest.Mock).mockResolvedValueOnce(undefined)
+      ;(firestore.setDoc as Mock).mockResolvedValueOnce(undefined)
 
       await userService.updateUserName('uid-1', 'Timmy', 'Turner')
 
@@ -85,7 +85,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('propagates write errors', async () => {
-      ;(firestore.setDoc as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.setDoc as Mock).mockRejectedValueOnce(
         new Error('permission-denied'),
       )
 
@@ -97,7 +97,7 @@ describe('userService (Data Access Layer)', () => {
 
   describe('checkAccountDeletionEligibility', () => {
     it('returns the eligibility the API reports', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({ canDelete: false, reason: 'Reason text' }),
       })
@@ -109,7 +109,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('throws the server message on a failed request', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         json: async () => ({ message: 'Not signed in.' }),
       })
@@ -122,7 +122,7 @@ describe('userService (Data Access Layer)', () => {
 
   describe('deleteAccountViaApi', () => {
     it('calls DELETE on the account route', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({ ok: true })
+      ;(global.fetch as Mock).mockResolvedValueOnce({ ok: true })
 
       await userService.deleteAccountViaApi()
 
@@ -132,7 +132,7 @@ describe('userService (Data Access Layer)', () => {
     })
 
     it('throws the server message when deletion is refused', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+      ;(global.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         json: async () => ({ message: 'You have a scheduled interview.' }),
       })

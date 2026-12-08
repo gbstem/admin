@@ -1,10 +1,15 @@
-// These mocks must be declared BEFORE the imports below: `.svelte.test.ts`
-// files run through jest-transform-svelte-module.cjs, which does plain
-// `ts.transpileModule` compilation with no jest-hoist step, so `jest.mock()`
-// here is NOT hoisted the way it is in an ordinary `.test.ts`. See the same
-// note in SetInterviewTimesForm.svelte.test.ts.
-jest.mock('#lib/client/firebase.js', () => {
-  const { writable } = require('svelte/store')
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
+vi.mock('#lib/client/firebase.js', async () => {
+  const { writable } = await import('svelte/store')
   return {
     user: writable(undefined),
     auth: {},
@@ -54,10 +59,10 @@ describe('EditRegistrationForm seeding', () => {
   })
 
   beforeEach(() => {
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = vi.fn(async () => ({
       ok: true,
       json: async () => ({ emails: { 'reg-sally': 'current@example.com' } }),
-    }) as jest.Mock
+    })) as Mock
     target = document.createElement('div')
     document.body.appendChild(target)
     props.values = registration()
@@ -92,7 +97,7 @@ describe('EditRegistrationForm seeding', () => {
     ).toContain('current@example.com')
     expect(target.textContent).not.toContain('stored@example.com')
     expect(target.querySelector('input[name="personal.email"]')).toBeNull()
-    const [, init] = (global.fetch as jest.Mock).mock.calls[0]
+    const [, init] = (global.fetch as Mock).mock.calls[0]
     expect(JSON.parse(init.body)).toMatchObject({
       intent: 'registrationParents',
       uids: ['reg-sally'],

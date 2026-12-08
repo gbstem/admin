@@ -1,16 +1,16 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { applicationService } from '#lib/services/applicationService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(() => ({})),
-  getDoc: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(() => ({})),
+  getDoc: vi.fn(),
 }))
 
 describe('admin applicationService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   describe('loadApplicationDetails', () => {
@@ -21,7 +21,7 @@ describe('admin applicationService (Data Access Layer)', () => {
       }
       const mockDecision = { type: 'interview', decision: 'interview' }
 
-      ;(firestore.getDoc as jest.Mock)
+      ;(firestore.getDoc as Mock)
         .mockResolvedValueOnce({
           exists: () => true,
           data: () => mockApp,
@@ -41,7 +41,7 @@ describe('admin applicationService (Data Access Layer)', () => {
     })
 
     it('throws error if application document does not exist', async () => {
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => false,
       })
 
@@ -55,7 +55,7 @@ describe('admin applicationService (Data Access Layer)', () => {
         personal: { email: 'test@example.com', firstName: 'Alice' },
         meta: { decided: false },
       }
-      ;(firestore.getDoc as jest.Mock).mockResolvedValueOnce({
+      ;(firestore.getDoc as Mock).mockResolvedValueOnce({
         exists: () => true,
         data: () => mockApp,
       })
@@ -83,21 +83,20 @@ describe('applicationService decision writes', () => {
   } as Data.Interview
 
   const respond = (body: unknown, ok = true) =>
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
+    (global.fetch as Mock).mockResolvedValueOnce({
       ok,
       statusText: 'Bad Request',
       json: async () => body,
     })
   const posted = () => {
-    const [url, init] = (global.fetch as jest.Mock).mock.calls[0]
+    const [url, init] = (global.fetch as Mock).mock.calls[0]
     expect(url).toBe('/api/decision')
     expect(init.method).toBe('POST')
     return JSON.parse(init.body)
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   it('saveNotes posts the scorecard for the viewed semester', async () => {
@@ -173,12 +172,12 @@ describe('applicationService decision writes', () => {
 
 describe('applicationService.fetchApplicantEmails', () => {
   beforeEach(() => {
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
   })
 
   // An application's id is its applicant's uid.
   it('asks for the applicant account behind each application', async () => {
-    ;(global.fetch as jest.Mock).mockResolvedValueOnce({
+    ;(global.fetch as Mock).mockResolvedValueOnce({
       ok: true,
       json: () =>
         Promise.resolve({ emails: { 'app-uid': 'applicant@example.com' } }),
@@ -187,7 +186,7 @@ describe('applicationService.fetchApplicantEmails', () => {
     await expect(
       applicationService.fetchApplicantEmails(['app-uid']),
     ).resolves.toEqual({ 'app-uid': 'applicant@example.com' })
-    const [, init] = (global.fetch as jest.Mock).mock.calls[0]
+    const [, init] = (global.fetch as Mock).mock.calls[0]
     expect(JSON.parse(init.body)).toEqual({
       intent: 'applicants',
       uids: ['app-uid'],

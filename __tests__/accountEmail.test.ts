@@ -1,6 +1,8 @@
-const mockGetUser = jest.fn()
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/firebase.js', () => ({
+const mockGetUser = vi.fn()
+
+vi.mock('#lib/server/firebase.js', () => ({
   adminAuth: {
     getUser: (...args: any[]) => mockGetUser(...args),
   },
@@ -11,11 +13,7 @@ import { resolveAccountEmail } from '#lib/server/accountEmail.js'
 describe('resolveAccountEmail', () => {
   beforeEach(() => {
     mockGetUser.mockReset()
-    jest.spyOn(console, 'error').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    jest.restoreAllMocks()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   // The scenario this function exists for: the person changed their account's

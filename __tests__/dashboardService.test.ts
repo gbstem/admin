@@ -1,13 +1,22 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
 import { dashboardService } from '#lib/services/dashboardService.js'
 import * as firestore from 'firebase/firestore'
 import type {} from '../src/data.d.ts'
 
-jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(() => ({})),
-  query: jest.fn(() => ({})),
-  where: jest.fn(() => ({})),
-  getDocs: jest.fn(),
-  getCountFromServer: jest.fn(),
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(() => ({})),
+  query: vi.fn(() => ({})),
+  where: vi.fn(() => ({})),
+  getDocs: vi.fn(),
+  getCountFromServer: vi.fn(),
 }))
 
 function mockSnapshot(docs: any[]) {
@@ -19,7 +28,7 @@ function mockSnapshot(docs: any[]) {
  * way the server would. Also records every request made.
  */
 function mockAccounts(accounts: Record<string, string>) {
-  ;(global.fetch as jest.Mock).mockImplementation(
+  ;(global.fetch as Mock).mockImplementation(
     async (_url: string, init: any) => {
       const { uids } = JSON.parse(init.body)
       return {
@@ -35,7 +44,7 @@ function mockAccounts(accounts: Record<string, string>) {
 }
 
 function requestedIntents() {
-  return (global.fetch as jest.Mock).mock.calls.map(
+  return (global.fetch as Mock).mock.calls.map(
     ([, init]) => JSON.parse(init.body).intent,
   )
 }
@@ -50,13 +59,12 @@ function mockDoc(id: string, data: Record<string, any>) {
 
 describe('dashboardService (Data Access Layer)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    global.fetch = jest.fn() as jest.Mock
+    global.fetch = vi.fn() as Mock
     mockAccounts({})
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   describe('fetchDashboardData (reviewer view)', () => {
@@ -64,13 +72,13 @@ describe('dashboardService (Data Access Layer)', () => {
       // The stored addresses are stale; each applicant account's current one
       // is what the button copies.
       mockAccounts({ 'app-1': 'a@example.com' })
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce(
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce(
         mockSnapshot([
           mockDoc('app-1', { personal: { email: 'stale-a@example.com' } }),
           mockDoc('app-2', { personal: {} }),
         ]),
       )
-      ;(firestore.getCountFromServer as jest.Mock)
+      ;(firestore.getCountFromServer as Mock)
         .mockResolvedValueOnce(mockCount(10))
         .mockResolvedValueOnce(mockCount(8))
         .mockResolvedValueOnce(mockCount(5))
@@ -94,12 +102,12 @@ describe('dashboardService (Data Access Layer)', () => {
     })
 
     it('skips an applicant whose account is gone', async () => {
-      ;(firestore.getDocs as jest.Mock).mockResolvedValueOnce(
+      ;(firestore.getDocs as Mock).mockResolvedValueOnce(
         mockSnapshot([
           mockDoc('app-1', { personal: { email: 'stored@example.com' } }),
         ]),
       )
-      ;(firestore.getCountFromServer as jest.Mock)
+      ;(firestore.getCountFromServer as Mock)
         .mockResolvedValueOnce(mockCount(1))
         .mockResolvedValueOnce(mockCount(0))
         .mockResolvedValueOnce(mockCount(0))
@@ -119,7 +127,7 @@ describe('dashboardService (Data Access Layer)', () => {
         'parent-b': 'submitted@example.com',
         'app-1': 'uncompleted-app@example.com',
       })
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(
           mockSnapshot([
             mockDoc('parent-a-1', { personal: { email: 'stale@example.com' } }),
@@ -147,7 +155,7 @@ describe('dashboardService (Data Access Layer)', () => {
             mockDoc('class-no-times', { course: 'Python 3' }),
           ]),
         )
-      ;(firestore.getCountFromServer as jest.Mock)
+      ;(firestore.getCountFromServer as Mock)
         .mockResolvedValueOnce(mockCount(20))
         .mockResolvedValueOnce(mockCount(15))
         .mockResolvedValueOnce(mockCount(10))
@@ -183,7 +191,7 @@ describe('dashboardService (Data Access Layer)', () => {
     // one child's registration isn't nagged about another child's draft.
     it('excludes a parent who has already submitted a registration for another child', async () => {
       mockAccounts({ 'parent-a': 'parent@example.com' })
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(
           mockSnapshot([mockDoc('parent-a-2', { personal: {} })]),
         )
@@ -192,9 +200,7 @@ describe('dashboardService (Data Access Layer)', () => {
           mockSnapshot([mockDoc('parent-a-1', { personal: {} })]),
         )
         .mockResolvedValueOnce(mockSnapshot([]))
-      ;(firestore.getCountFromServer as jest.Mock).mockResolvedValue(
-        mockCount(0),
-      )
+      ;(firestore.getCountFromServer as Mock).mockResolvedValue(mockCount(0))
 
       const result = await dashboardService.fetchDashboardData(false)
       expect(result.uncompletedRegistrationsEmails).toEqual([])
@@ -202,22 +208,20 @@ describe('dashboardService (Data Access Layer)', () => {
     })
 
     it('still loads, with empty email lists, when the lookup fails', async () => {
-      ;(global.fetch as jest.Mock).mockResolvedValue({
+      ;(global.fetch as Mock).mockResolvedValue({
         ok: false,
         status: 500,
         json: async () => ({}),
       })
-      jest.spyOn(console, 'error').mockImplementation(() => {})
-      ;(firestore.getDocs as jest.Mock)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(
           mockSnapshot([mockDoc('parent-a-1', { personal: {} })]),
         )
         .mockResolvedValueOnce(mockSnapshot([mockDoc('app-1', {})]))
         .mockResolvedValueOnce(mockSnapshot([]))
         .mockResolvedValueOnce(mockSnapshot([]))
-      ;(firestore.getCountFromServer as jest.Mock).mockResolvedValue(
-        mockCount(3),
-      )
+      ;(firestore.getCountFromServer as Mock).mockResolvedValue(mockCount(3))
 
       const result = await dashboardService.fetchDashboardData(false)
       expect(result.dashboardData.applications.total).toBe(3)
@@ -226,7 +230,7 @@ describe('dashboardService (Data Access Layer)', () => {
     })
 
     it('ignores non-array or missing meetingTimes without throwing', async () => {
-      ;(firestore.getDocs as jest.Mock)
+      ;(firestore.getDocs as Mock)
         .mockResolvedValueOnce(mockSnapshot([]))
         .mockResolvedValueOnce(mockSnapshot([]))
         .mockResolvedValueOnce(mockSnapshot([]))
@@ -236,9 +240,7 @@ describe('dashboardService (Data Access Layer)', () => {
             mockDoc('class-null-slot', { meetingTimes: [null] }),
           ]),
         )
-      ;(firestore.getCountFromServer as jest.Mock).mockResolvedValue(
-        mockCount(0),
-      )
+      ;(firestore.getCountFromServer as Mock).mockResolvedValue(mockCount(0))
 
       const result = await dashboardService.fetchDashboardData(false)
       expect(result.classesToday).toEqual([])
@@ -247,9 +249,9 @@ describe('dashboardService (Data Access Layer)', () => {
 
   describe('timeout handling', () => {
     it('rejects with a timeout error if queries do not settle in time', async () => {
-      jest.useFakeTimers()
-      ;(firestore.getDocs as jest.Mock).mockReturnValue(new Promise(() => {}))
-      ;(firestore.getCountFromServer as jest.Mock).mockReturnValue(
+      vi.useFakeTimers()
+      ;(firestore.getDocs as Mock).mockReturnValue(new Promise(() => {}))
+      ;(firestore.getCountFromServer as Mock).mockReturnValue(
         new Promise(() => {}),
       )
 
@@ -257,20 +259,18 @@ describe('dashboardService (Data Access Layer)', () => {
       // Deliberately not awaited here: starting the rejection listener before
       // advancing the fake clock is what lets it observe the timeout that
       // firing the clock causes below. It's awaited on the last line.
-      // eslint-disable-next-line jest/valid-expect
+      // eslint-disable-next-line vitest/valid-expect
       const assertion = expect(resultPromise).rejects.toThrow(
         'Query timeout (5 seconds)',
       )
-      await jest.advanceTimersByTimeAsync(5000)
+      await vi.advanceTimersByTimeAsync(5000)
       await assertion
     })
 
     it('resolves normally when queries settle before the timeout', async () => {
-      jest.useFakeTimers()
-      ;(firestore.getDocs as jest.Mock).mockResolvedValue(mockSnapshot([]))
-      ;(firestore.getCountFromServer as jest.Mock).mockResolvedValue(
-        mockCount(0),
-      )
+      vi.useFakeTimers()
+      ;(firestore.getDocs as Mock).mockResolvedValue(mockSnapshot([]))
+      ;(firestore.getCountFromServer as Mock).mockResolvedValue(mockCount(0))
 
       const result = await dashboardService.fetchDashboardData(true, 5000)
       expect(result.dashboardData.applications.total).toBe(0)
@@ -279,12 +279,10 @@ describe('dashboardService (Data Access Layer)', () => {
 
   describe('error propagation', () => {
     it('propagates errors thrown by the underlying Firestore queries', async () => {
-      ;(firestore.getDocs as jest.Mock).mockRejectedValueOnce(
+      ;(firestore.getDocs as Mock).mockRejectedValueOnce(
         new Error('permission-denied'),
       )
-      ;(firestore.getCountFromServer as jest.Mock).mockResolvedValue(
-        mockCount(0),
-      )
+      ;(firestore.getCountFromServer as Mock).mockResolvedValue(mockCount(0))
 
       await expect(dashboardService.fetchDashboardData(true)).rejects.toThrow(
         'permission-denied',

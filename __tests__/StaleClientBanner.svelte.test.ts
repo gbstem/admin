@@ -1,11 +1,16 @@
-// `beforeNavigate` has to be a spy, and this must be declared BEFORE the
-// imports below: `.svelte.test.ts` files run through
-// jest-transform-svelte-module.cjs, which does plain `ts.transpileModule`
-// compilation with no jest-hoist step, so `jest.mock()` here is NOT hoisted
-// above the imports the way it is in an ordinary `.test.ts`. See the same note
-// in Select.svelte.test.ts.
-jest.mock('$app/navigation', () => ({
-  beforeNavigate: jest.fn(),
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
+// `beforeNavigate` has to be a spy so the tests can assert on it.
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: vi.fn(),
 }))
 
 import { mount, unmount, flushSync } from 'svelte'
@@ -14,7 +19,7 @@ import { updated } from '$app/state'
 import { shouldHardLoad } from '#lib/client/staleClient.js'
 import StaleClientBanner from '#lib/components/StaleClientBanner.svelte'
 
-const beforeNavigateMock = beforeNavigate as unknown as jest.Mock
+const beforeNavigateMock = beforeNavigate as unknown as Mock
 
 function setUpdated(current: boolean) {
   ;(updated as { current: boolean }).current = current

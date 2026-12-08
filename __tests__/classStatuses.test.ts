@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import { ClassStatus } from '#lib/data/types/ClassStatus.js'
 import { computeUpdatedClassStatuses } from '#lib/helpers/classStatuses.js'
 

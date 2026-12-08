@@ -1,5 +1,7 @@
-const mockRunTransaction = jest.fn()
-const mockDeleteUser = jest.fn()
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
+
+const mockRunTransaction = vi.fn()
+const mockDeleteUser = vi.fn()
 
 /** Every document the fake Firestore holds, by full path (`collection/id`). */
 let docs: Record<string, any>
@@ -21,7 +23,7 @@ function makeQuery(collection: string, field: string, value: unknown) {
   return { ...q, get: async () => ({ docs: queryDocs(q) }) }
 }
 
-jest.mock('#lib/server/firebase.js', () => ({
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     collection: (name: string) => ({
       doc: (id: string) => ({ path: `${name}/${id}` }),
@@ -53,14 +55,13 @@ const DAY = 24 * 60 * 60 * 1000
 const timestamp = (date: Date) => ({ toDate: () => date })
 
 let transaction: {
-  get: jest.Mock
-  set: jest.Mock
-  update: jest.Mock
-  delete: jest.Mock
+  get: Mock
+  set: Mock
+  update: Mock
+  delete: Mock
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
   docs = {
     'tokens/token-1': {
       role: 'reviewer',
@@ -70,14 +71,14 @@ beforeEach(() => {
     },
   }
   transaction = {
-    get: jest.fn(async (ref: any) =>
+    get: vi.fn(async (ref: any) =>
       ref.__query
         ? { docs: queryDocs(ref) }
         : { exists: ref.path in docs, data: () => docs[ref.path] },
     ),
-    set: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
+    set: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
   }
   mockRunTransaction.mockImplementation(async (fn: any) => fn(transaction))
 })

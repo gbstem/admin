@@ -1,11 +1,13 @@
-const mockTransaction = {
-  get: jest.fn(),
-  set: jest.fn(),
-  update: jest.fn(),
-}
-const mockAdminDoc = jest.fn((path: string) => ({ path }))
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/firebase.js', () => ({
+const mockTransaction = {
+  get: vi.fn(),
+  set: vi.fn(),
+  update: vi.fn(),
+}
+const mockAdminDoc = vi.fn((path: string) => ({ path }))
+
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
     doc: (path: string) => mockAdminDoc(path),
     runTransaction: (run: (transaction: unknown) => unknown) =>
@@ -14,7 +16,7 @@ jest.mock('#lib/server/firebase.js', () => ({
 }))
 
 const mockSchedule: Record<string, Record<string, boolean>> = {}
-jest.mock('#lib/data/retreatMealSchedule.js', () => ({
+vi.mock('#lib/data/retreatMealSchedule.js', () => ({
   get retreatMealSchedule() {
     return mockSchedule
   },
@@ -40,7 +42,6 @@ function stored(docs: Record<string, Record<string, unknown> | undefined>) {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
   for (const date of Object.keys(mockSchedule)) delete mockSchedule[date]
   mockSchedule['2026-10-17'] = { lunch: false, dinner: false }
 })

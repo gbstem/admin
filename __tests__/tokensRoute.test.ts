@@ -1,11 +1,13 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockDeleteTokens = jest.fn()
-const mockRevokeTokens = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/tokenService.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockDeleteTokens = vi.fn()
+const mockRevokeTokens = vi.fn()
+
+vi.mock('#lib/server/tokenService.js', () => ({
   tokenService: {
     deleteTokens: (...args: any[]) => mockDeleteTokens(...args),
     revokeTokens: (...args: any[]) => mockRevokeTokens(...args),
@@ -35,7 +37,6 @@ const call = (user: unknown, body: unknown) =>
   })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockDeleteTokens.mockResolvedValue(undefined)
   mockRevokeTokens.mockResolvedValue(undefined)
 })

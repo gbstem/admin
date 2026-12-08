@@ -1,19 +1,21 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
-// The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockCreateInterviewSlot = jest.fn()
-const mockUpdateInterviewSlot = jest.fn()
-const mockDeleteInterviewSlot = jest.fn()
-const mockMarkInterviewSlotMissed = jest.fn()
-const mockSendInterviewAssignedEmail = jest.fn()
-const mockSendInterviewRescheduledEmail = jest.fn()
-const mockSendInterviewCanceledEmail = jest.fn()
-const mockSendInterviewMissedEmail = jest.fn()
-const mockCreateOpenInterviewSlots = jest.fn()
-const mockDeleteOpenInterviewSlots = jest.fn()
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('#lib/server/interviewSlots.js', () => ({
+// The routes answer with Fetch API `Response`s, which jsdom does not provide.
+const mockCreateInterviewSlot = vi.fn()
+const mockUpdateInterviewSlot = vi.fn()
+const mockDeleteInterviewSlot = vi.fn()
+const mockMarkInterviewSlotMissed = vi.fn()
+const mockSendInterviewAssignedEmail = vi.fn()
+const mockSendInterviewRescheduledEmail = vi.fn()
+const mockSendInterviewCanceledEmail = vi.fn()
+const mockSendInterviewMissedEmail = vi.fn()
+const mockCreateOpenInterviewSlots = vi.fn()
+const mockDeleteOpenInterviewSlots = vi.fn()
+
+vi.mock('#lib/server/interviewSlots.js', () => ({
   createInterviewSlot: (...args: any[]) => mockCreateInterviewSlot(...args),
   updateInterviewSlot: (...args: any[]) => mockUpdateInterviewSlot(...args),
   deleteInterviewSlot: (...args: any[]) => mockDeleteInterviewSlot(...args),
@@ -32,7 +34,7 @@ jest.mock('#lib/server/interviewSlots.js', () => ({
   deleteOpenInterviewSlots: (...args: any[]) =>
     mockDeleteOpenInterviewSlots(...args),
 }))
-jest.mock('#lib/server/interviewWindow.js', () => ({
+vi.mock('#lib/server/interviewWindow.js', () => ({
   interviewSchedulingWindow: () => WINDOW,
 }))
 const WINDOW = {
@@ -61,7 +63,6 @@ const call = (handler: any, user: unknown, body: unknown): Promise<any> =>
   handler({ request: { json: async () => body }, locals: { user } })
 
 beforeEach(() => {
-  jest.clearAllMocks()
   mockCreateInterviewSlot.mockResolvedValue({ id: 'slot-1' })
   mockSendInterviewAssignedEmail.mockResolvedValue(true)
   // An open slot, by default: the change emails nobody.
@@ -71,11 +72,7 @@ beforeEach(() => {
   mockSendInterviewRescheduledEmail.mockResolvedValue(true)
   mockSendInterviewCanceledEmail.mockResolvedValue(true)
   mockSendInterviewMissedEmail.mockResolvedValue(true)
-  jest.spyOn(console, 'error').mockImplementation(() => {})
-})
-
-afterEach(() => {
-  jest.restoreAllMocks()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('POST /api/interviewSlot', () => {

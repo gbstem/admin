@@ -1,7 +1,9 @@
-const mockDocGet = jest.fn()
-const mockGetUser = jest.fn()
+import { describe, it, expect, vi } from 'vitest'
 
-jest.mock('#lib/server/firebase.js', () => ({
+const mockDocGet = vi.fn()
+const mockGetUser = vi.fn()
+
+vi.mock('#lib/server/firebase.js', () => ({
   adminDb: { doc: (path: string) => ({ get: () => mockDocGet(path) }) },
   adminAuth: { getUser: (uid: string) => mockGetUser(uid) },
 }))
@@ -9,10 +11,6 @@ jest.mock('#lib/server/firebase.js', () => ({
 import { accountName } from '#lib/server/userProfile.js'
 
 describe('accountName', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
   it('uses the name on users/{uid}', async () => {
     mockDocGet.mockResolvedValue({
       data: () => ({ firstName: 'Jane', lastName: 'Doe' }),

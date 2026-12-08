@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import { planAdminAccountDeletion } from '#lib/helpers/accountDeletion.js'
 
 const now = new Date('2026-09-15T00:00:00Z')

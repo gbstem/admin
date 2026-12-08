@@ -1,3 +1,6 @@
+import { describe, it, expect } from 'vitest'
+import coursesFile from '../src/lib/data/courses.json'
+import * as optionLists from '../src/lib/data/index'
 import { gbstemMidnight } from '../src/lib/shared/gbstemTime'
 import {
   applicationsCollection,
@@ -196,10 +199,7 @@ describe('collections.ts', () => {
 // the name as the chosen value, so a repeated name crashes the form
 // (each_key_duplicate) and makes two choices indistinguishable.
 describe('option lists have unique names', () => {
-  const lists: Record<
-    string,
-    { name: string }[]
-  > = require('../src/lib/data/index')
+  const lists: Record<string, { name: string }[]> = optionLists
   const duplicates = (names: string[]) =>
     names.filter((name, i) => names.indexOf(name) !== i)
 
@@ -210,11 +210,7 @@ describe('option lists have unique names', () => {
   // `coursesJson` is the current half only; the other half becomes current at
   // rollover, so it is checked too.
   it.each(['fall', 'spring'])('courses.json, %s half', (half) => {
-    const courses: {
-      name: string
-      semester: string
-    }[] = require('../src/lib/data/courses.json')
-    const names = courses
+    const names = (coursesFile as { name: string; semester: string }[])
       .filter((course) => course.semester === half)
       .map((course) => course.name)
     expect(names.length).toBeGreaterThan(0)

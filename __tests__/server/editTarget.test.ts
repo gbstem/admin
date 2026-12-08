@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import { currentSemester } from '#lib/data/collections.js'
 import { editTarget } from '#lib/server/editTarget.js'
 

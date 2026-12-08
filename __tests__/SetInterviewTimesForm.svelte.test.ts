@@ -1,3 +1,13 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+
 // The component derives its signed-in state from `#lib/client/firebase`'s
 // `user` store. Driving that store for real would mean faking a chain of
 // Firebase SDK calls (getApps/initializeApp/getAuth/onAuthStateChanged)
@@ -6,18 +16,8 @@
 // handled carefully. The component only ever reads the store's emitted
 // {object, profile} shape via `user.subscribe(...)`, so mock that shape
 // directly instead.
-//
-// This mock must be declared BEFORE the imports below: unlike ordinary
-// `.test.ts` files, `.svelte.test.ts` files run through
-// jest-transform-svelte-module.cjs, which does plain `ts.transpileModule`
-// compilation with no jest-hoist step - so `jest.mock()` calls here are NOT
-// hoisted above imports the way they are elsewhere in this repo (see the
-// comment at the top of that file). Placed after the imports, this would
-// register too late: '#lib/client/firebase.js' would already have been
-// `require()`d (transitively, via the component and interviewService
-// imports) using the real module.
-jest.mock('#lib/client/firebase.js', () => {
-  const { writable } = require('svelte/store')
+vi.mock('#lib/client/firebase.js', async () => {
+  const { writable } = await import('svelte/store')
   return {
     user: writable(undefined),
     auth: {},
@@ -108,31 +108,33 @@ describe('SetInterviewTimesForm Component', () => {
     document.body.appendChild(container)
     ;(mockUserStore as any).set(undefined)
 
-    jest.spyOn(interviewService, 'fetchInterviewSlots').mockResolvedValue([])
-    jest
-      .spyOn(interviewService, 'fetchCandidateAvailability')
-      .mockResolvedValue([])
-    jest
-      .spyOn(interviewService, 'fetchEligibleInterviewees')
-      .mockResolvedValue([])
-    jest
-      .spyOn(interviewService, 'createOrAssignInterviewSlot')
-      .mockResolvedValue({ id: 'new-slot', emailSent: true })
-    jest
-      .spyOn(interviewService, 'deleteInterviewSlot')
-      .mockResolvedValue({ message: 'Done.', emailSent: true })
-    jest
-      .spyOn(interviewService, 'updateInterviewSlot')
-      .mockResolvedValue({ message: 'Done.', emailSent: true })
-    jest
-      .spyOn(interviewService, 'markInterviewSlotMissed')
-      .mockResolvedValue({ message: 'Done.', emailSent: true })
-    jest.spyOn(interviewService, 'fetchIntervieweeEmails').mockResolvedValue({})
+    vi.spyOn(interviewService, 'fetchInterviewSlots').mockResolvedValue([])
+    vi.spyOn(interviewService, 'fetchCandidateAvailability').mockResolvedValue(
+      [],
+    )
+    vi.spyOn(interviewService, 'fetchEligibleInterviewees').mockResolvedValue(
+      [],
+    )
+    vi.spyOn(interviewService, 'createOrAssignInterviewSlot').mockResolvedValue(
+      { id: 'new-slot', emailSent: true },
+    )
+    vi.spyOn(interviewService, 'deleteInterviewSlot').mockResolvedValue({
+      message: 'Done.',
+      emailSent: true,
+    })
+    vi.spyOn(interviewService, 'updateInterviewSlot').mockResolvedValue({
+      message: 'Done.',
+      emailSent: true,
+    })
+    vi.spyOn(interviewService, 'markInterviewSlotMissed').mockResolvedValue({
+      message: 'Done.',
+      emailSent: true,
+    })
+    vi.spyOn(interviewService, 'fetchIntervieweeEmails').mockResolvedValue({})
   })
 
   afterEach(() => {
     document.body.removeChild(container)
-    jest.restoreAllMocks()
     delete (page.data as any).user
   })
 
@@ -200,9 +202,7 @@ describe('SetInterviewTimesForm Component', () => {
   })
 
   it('renders an existing interview slot belonging to the signed-in user', async () => {
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
-      ownSlot,
-    ])
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([ownSlot])
     const app = await mountAuthenticated()
 
     await waitFor(() => {
@@ -229,7 +229,7 @@ describe('SetInterviewTimesForm Component', () => {
   // change removed.
 
   it('deletes a timeslot the signed-in user owns', async () => {
-    ;(interviewService.fetchInterviewSlots as jest.Mock)
+    ;(interviewService.fetchInterviewSlots as Mock)
       .mockResolvedValueOnce([ownSlot])
       .mockResolvedValue([])
     const app = await mountAuthenticated()
@@ -262,7 +262,7 @@ describe('SetInterviewTimesForm Component', () => {
   })
 
   it('hides the Edit control for a slot the signed-in reviewer does not own', async () => {
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
       futureSlot,
     ])
     const app = await mountAuthenticated(reviewerAuthUser)
@@ -285,7 +285,7 @@ describe('SetInterviewTimesForm Component', () => {
   })
 
   it('shows the Edit control to an admin for a slot someone else owns', async () => {
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
       futureSlot,
     ])
     const app = await mountAuthenticated(otherAdminAuthUser)
@@ -310,9 +310,7 @@ describe('SetInterviewTimesForm Component', () => {
     // changed found her own slot missing under "Only include my interviews"
     // until she unchecked it. The filter matches `interviewerUid`, and no
     // address is stored to disagree with it.
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
-      ownSlot,
-    ])
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([ownSlot])
     const app = await mountAuthenticated(authUser)
 
     // "Only include my interviews" is checked by default - the slot must
@@ -333,7 +331,7 @@ describe('SetInterviewTimesForm Component', () => {
       id: 'slot-invalid',
       meetingLink: 'javascript:alert("malicious")',
     }
-    ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+    ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
       invalidSlot,
     ])
     const app = await mountAuthenticated(authUser)
@@ -391,16 +389,14 @@ describe('SetInterviewTimesForm Component', () => {
     }
 
     it("lists an eligible candidate's painted times, and no one else's", async () => {
-      ;(
-        interviewService.fetchCandidateAvailability as jest.Mock
-      ).mockResolvedValue([
+      ;(interviewService.fetchCandidateAvailability as Mock).mockResolvedValue([
         availability('ada', [tomorrowAt3()]),
         // Scheduled or decided: not among the eligible interviewees.
         availability('bob', [tomorrowAt3()]),
       ])
-      ;(
-        interviewService.fetchEligibleInterviewees as jest.Mock
-      ).mockResolvedValue([ada])
+      ;(interviewService.fetchEligibleInterviewees as Mock).mockResolvedValue([
+        ada,
+      ])
       const app = await mountWith()
 
       expect(
@@ -414,16 +410,16 @@ describe('SetInterviewTimesForm Component', () => {
 
     it('creates a slot assigned to the candidate where the interviewer is free', async () => {
       const date = tomorrowAt3()
-      ;(
-        interviewService.fetchCandidateAvailability as jest.Mock
-      ).mockResolvedValue([availability('ada', [date])])
-      ;(
-        interviewService.fetchEligibleInterviewees as jest.Mock
-      ).mockResolvedValue([ada])
-      ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+      ;(interviewService.fetchCandidateAvailability as Mock).mockResolvedValue([
+        availability('ada', [date]),
+      ])
+      ;(interviewService.fetchEligibleInterviewees as Mock).mockResolvedValue([
+        ada,
+      ])
+      ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
         { ...ownSlot, date: '2026-01-01T10:00' },
       ])
-      jest.spyOn(window, 'confirm').mockReturnValue(true)
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
       const app = await mountWith()
 
       fireEvent.click(cellFor(date)!)
@@ -442,13 +438,13 @@ describe('SetInterviewTimesForm Component', () => {
 
     it("assigns the interviewer's own open slot at that time, with its link", async () => {
       const date = tomorrowAt3()
-      ;(
-        interviewService.fetchCandidateAvailability as jest.Mock
-      ).mockResolvedValue([availability('ada', [date])])
-      ;(
-        interviewService.fetchEligibleInterviewees as jest.Mock
-      ).mockResolvedValue([ada])
-      ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+      ;(interviewService.fetchCandidateAvailability as Mock).mockResolvedValue([
+        availability('ada', [date]),
+      ])
+      ;(interviewService.fetchEligibleInterviewees as Mock).mockResolvedValue([
+        ada,
+      ])
+      ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
         {
           ...ownSlot,
           interviewerUid: reviewerAuthUser.object.uid,
@@ -456,7 +452,7 @@ describe('SetInterviewTimesForm Component', () => {
           meetingLink: 'https://zoom.us/j/7',
         },
       ])
-      jest.spyOn(window, 'confirm').mockReturnValue(true)
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
       const app = await mountWith(reviewerAuthUser)
 
       expect(cellFor(date)).toHaveTextContent('Open')
@@ -475,13 +471,13 @@ describe('SetInterviewTimesForm Component', () => {
 
     it('assigns nothing when the interviewer cancels the confirmation', async () => {
       const date = tomorrowAt3()
-      ;(
-        interviewService.fetchCandidateAvailability as jest.Mock
-      ).mockResolvedValue([availability('ada', [date])])
-      ;(
-        interviewService.fetchEligibleInterviewees as jest.Mock
-      ).mockResolvedValue([ada])
-      jest.spyOn(window, 'confirm').mockReturnValue(false)
+      ;(interviewService.fetchCandidateAvailability as Mock).mockResolvedValue([
+        availability('ada', [date]),
+      ])
+      ;(interviewService.fetchEligibleInterviewees as Mock).mockResolvedValue([
+        ada,
+      ])
+      vi.spyOn(window, 'confirm').mockReturnValue(false)
       const app = await mountWith()
 
       fireEvent.click(cellFor(date)!)
@@ -578,14 +574,13 @@ describe('SetInterviewTimesForm Component', () => {
     ])(
       'records who missed it ("%s") and reloads who needs an interview',
       async (choice, missedBy) => {
-        ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+        ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
           pastBookedSlot,
         ])
         const app = await mountAuthenticated()
         await showPastSlots()
-        const loadsBefore = (
-          interviewService.fetchEligibleInterviewees as jest.Mock
-        ).mock.calls.length
+        const loadsBefore = (interviewService.fetchEligibleInterviewees as Mock)
+          .mock.calls.length
 
         fireEvent.click(within(container).getByText('Mark missed'))
         flushSync()
@@ -600,7 +595,7 @@ describe('SetInterviewTimesForm Component', () => {
         })
         await waitFor(() => {
           expect(
-            (interviewService.fetchEligibleInterviewees as jest.Mock).mock.calls
+            (interviewService.fetchEligibleInterviewees as Mock).mock.calls
               .length,
           ).toBeGreaterThan(loadsBefore)
         })
@@ -610,7 +605,7 @@ describe('SetInterviewTimesForm Component', () => {
     )
 
     it("isn't offered on a booked slot still to come", async () => {
-      ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+      ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
         {
           ...pastBookedSlot,
           date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
@@ -629,7 +624,7 @@ describe('SetInterviewTimesForm Component', () => {
     })
 
     it('shows a missed slot as missed, by whom, with nothing left to do', async () => {
-      ;(interviewService.fetchInterviewSlots as jest.Mock).mockResolvedValue([
+      ;(interviewService.fetchInterviewSlots as Mock).mockResolvedValue([
         {
           ...pastBookedSlot,
           interviewSlotStatus: 'missed',

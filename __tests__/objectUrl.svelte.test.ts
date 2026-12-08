@@ -1,9 +1,10 @@
+import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { objectUrl } from '../src/lib/objectUrl.svelte'
 
 describe('objectUrl', () => {
-  const createSpy = jest.fn((blob: Blob) => `blob:${blob.size}`)
-  const revokeSpy = jest.fn()
+  const createSpy = vi.fn((blob: Blob) => `blob:${blob.size}`)
+  const revokeSpy = vi.fn()
 
   beforeAll(() => {
     URL.createObjectURL = createSpy

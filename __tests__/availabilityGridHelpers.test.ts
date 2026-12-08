@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import type {} from '../src/data.d.ts'
 import {
   candidateWeek,

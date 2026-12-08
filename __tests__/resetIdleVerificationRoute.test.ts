@@ -1,19 +1,21 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
+import { describe, test, expect, beforeEach, vi } from 'vitest'
+
 // The routes answer with Fetch API `Response`s, which jsdom does not provide.
-const mockReset = jest.fn()
+const mockReset = vi.fn()
 const mockEnv: Record<string, string | undefined> = {}
 
-jest.mock('$app/env/private', () => ({
+vi.mock('$app/env/private', () => ({
   get CRON_SECRET() {
     return mockEnv.CRON_SECRET
   },
 }))
-jest.mock('#lib/server/idleAccounts.js', () => ({
+vi.mock('#lib/server/idleAccounts.js', () => ({
   resetIdleVerification: (...args: any[]) => mockReset(...args),
 }))
-jest.mock('#lib/server/firebase.js', () => ({ adminAuth: {} }))
+vi.mock('#lib/server/firebase.js', () => ({ adminAuth: {} }))
 
 import { GET } from '../src/routes/api/cron/resetIdleVerification/+server'
 
@@ -35,8 +37,7 @@ function call(authorization: string | null, query = '') {
 
 describe('GET /api/cron/resetIdleVerification', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     mockEnv.CRON_SECRET = 's3cret'
     mockReset.mockResolvedValue(summary)
   })
