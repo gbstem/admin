@@ -20,7 +20,6 @@ import {
   registrationSchema,
   tokenSchema,
 } from '../src/lib/components/forms/schemas'
-import semesterDates from '../src/lib/data/semesterDates.json'
 import {
   applicationsCollection,
   checkInsCollection,
@@ -205,7 +204,6 @@ export async function seedEmulator(): Promise<void> {
     registrationsCollection,
     decisionsCollection,
     applicationsCollection,
-    subRequestsCollection,
     interviewTimesCollection,
     classFeedbackCollection,
     instructorFeedbackCollection,
@@ -215,11 +213,14 @@ export async function seedEmulator(): Promise<void> {
     'users',
     interviewAvailabilityCollection,
     'semesterDates',
-    // Past semesters' sub requests, archived by
-    // scripts/archive-past-sub-requests.ts - e2e tests plant some.
+    // Every semester's sub requests, including this one's
+    // (subRequestsCollection): e2e tests plant past semesters' too.
     ...collectionsList.map(({ id }) =>
       semesterCollectionPath(id, 'subRequests'),
     ),
+    // The top level, where requests lived before they moved under their
+    // semester (see scripts/archive-past-sub-requests.ts).
+    'subRequests',
   ]
   for (const collectionName of collectionsToClear) {
     await deleteCollection(collectionName)
@@ -356,10 +357,6 @@ export async function seedEmulator(): Promise<void> {
       .doc('demo-' + role + '-token')
       .set(demoToken)
   }
-
-  // Semester dates are no longer a Firestore document - they're static data in
-  // src/lib/data/semesterDates.json (imported as `semesterDates` above), so there's
-  // nothing to seed here.
 
   // Create Mock Classes
   console.log(`Seeding mock classes in "${classesCollection}"...`)
@@ -1357,15 +1354,8 @@ export async function seedEmulator(): Promise<void> {
   }
 
   // Create Mock Sub-Requests (30 records), one session on each of the 30 days
-  // before now. The admin sub-requests log only reads sessions from
-  // registrationsOpen on (see src/lib/server/subRequestService.ts), so when
-  // now is less than 30 days past that - e.g. just after a semester rollover -
-  // the window shifts later to keep every record visible to e2e.
-  const newestSubRequestTime = Math.max(
-    Date.now(),
-    new Date(semesterDates.registrationsOpen).getTime() +
-      30 * 24 * 60 * 60 * 1000,
-  )
+  // before now.
+  const newestSubRequestTime = Date.now()
   console.log(`Seeding 30 mock sub-requests in "${subRequestsCollection}"...`)
   for (let i = 0; i < 30; i++) {
     const id = `sub-req-fake-${i}`
@@ -1400,6 +1390,7 @@ export async function seedEmulator(): Promise<void> {
         subRequestStatus: status,
         link: 'https://zoom.us/j/123456789',
         notes: `Dentist appointment fake #${i}.`,
+        semester: currentSemester,
       })
   }
 

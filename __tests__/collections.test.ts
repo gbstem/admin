@@ -52,10 +52,9 @@ describe('collections.ts', () => {
     expect(interviewAvailabilityCollection).toBe(
       `semesters/${currentSemester}/interviewAvailability`,
     )
-  })
-
-  it('leaves non-semesterized collections unchanged', () => {
-    expect(subRequestsCollection).toBe('subRequests')
+    expect(subRequestsCollection).toBe(
+      `semesters/${currentSemester}/subRequests`,
+    )
   })
 
   // semesterDates.json is hand-edited each semester rollover (no more Firestore document -
@@ -168,7 +167,7 @@ describe('collections.ts', () => {
     })
 
     it('returns null for a non-semester-scoped collection', () => {
-      expect(semesterIdFromPath('subRequests')).toBeNull()
+      expect(semesterIdFromPath('users')).toBeNull()
     })
   })
 
