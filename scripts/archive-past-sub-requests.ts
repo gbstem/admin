@@ -1,22 +1,27 @@
-// archive-past-sub-requests.ts - Moves every top-level `subRequests` document
-// from a semester before the current one to `semesters/{id}/subRequests`,
-// under the same id, stamped with that `semester`.
+// archive-past-sub-requests.ts - Moves every document left in the top-level
+// `subRequests` collection to `semesters/{id}/subRequests`, under the same
+// id, stamped with that `semester`.
 //
-// A sub request's id embeds its class id, and class ids repeat every
-// semester, so a past semester's request left at the top level blocks this
-// semester's request for the same class and session. The current semester's
-// requests stay where they are, since every route still reads them there.
+// Admin and portal read and write sub requests under the current semester
+// (`subRequestsCollection`), so nothing reads the top level any more; this
+// moves what was filed there before. A request's id embeds its class id, and
+// class ids repeat every semester, which is why each semester needs its own
+// collection.
 //
 // Sub requests carry no semester, so it is guessed from `dateOfClass` by
 // scripts/lib/semesterHeuristic (Jan 1 - Jul 15 Spring, Jul 16 - Dec 31
 // Fall). That is best effort, for keeping past trends rather than losing
 // them. A request with no readable date is reported UNDATED and left alone.
 //
-// Each move is one transaction - the archived copy written and the original
-// deleted together - so no request is ever in both places or neither. A
-// request whose archived copy already exists and matches is the remains of
+// Each move is one transaction - the copy under the semester written and the
+// original deleted together - so no request is ever in both places or
+// neither. A request whose copy already exists and matches is the remains of
 // an interrupted run, and only its original is deleted; one that differs is
 // reported CONFLICT and left alone for a human.
+//
+// Run it once both admin and portal are deployed writing under the semester,
+// and after the semester's last class, so no live request moves while
+// someone is using it.
 //
 // Usage:
 //   npx tsx scripts/archive-past-sub-requests.ts --dry-run
@@ -25,18 +30,17 @@
 //
 // Keep a log of each production run alongside the others:
 //   npx tsx scripts/archive-past-sub-requests.ts --production --dry-run \
-//     | tee ../backfill-logs/archive-past-sub-requests-dry.log
+//     | tee ../backfill-logs/archive-past-sub-requests-final-dry.log
 //
-// Idempotent: a re-run finds nothing left to move. Re-run it after every
-// semester rollover, once the new `suffix` is deployed, to archive the
-// semester that just ended.
+// Idempotent: a re-run finds nothing left to move.
+//
+// TODO: once a production run leaves the top level empty, delete this script
+// (and scripts/lib/semesterHeuristic.ts with its test, which nothing else
+// uses); its logs in ../backfill-logs are the record.
 import { cert, initializeApp } from 'firebase-admin/app'
 import { getFirestore, type DocumentReference } from 'firebase-admin/firestore'
 import { isEqual } from 'lodash-es'
-import {
-  currentSemester,
-  semesterCollectionPath,
-} from '../src/lib/data/collections'
+import { semesterCollectionPath } from '../src/lib/data/collections'
 import { SubRequestStatus } from '../src/lib/data/helpers/SubRequestStatus'
 import { toDateOrNull } from '../src/lib/shared/timestamps'
 import { compareSemesters, semesterForDate } from './lib/semesterHeuristic'
@@ -132,12 +136,11 @@ async function archive(
 
 async function main() {
   console.log(
-    `Current semester ${currentSemester}; archiving ${ROOT_REQUESTS} from before it` +
+    `Moving every top-level ${ROOT_REQUESTS} document under its semester` +
       (isDryRun ? ' - DRY RUN, nothing is written' : ''),
   )
   const root = await db.collection(ROOT_REQUESTS).get()
   const movedBySemester: Record<string, number> = {}
-  let kept = 0
   let undated = 0
   let finished = 0
   let conflicts = 0
@@ -152,10 +155,6 @@ async function main() {
       continue
     }
     const semester = semesterForDate(date)
-    if (compareSemesters(semester, currentSemester) >= 0) {
-      kept++
-      continue
-    }
 
     const targetPath = `${semesterCollectionPath(semester, ROOT_REQUESTS)}/${snap.id}`
     const outcome = await archive(snap.ref, targetPath, semester)
@@ -172,8 +171,8 @@ async function main() {
       finished++
     } else {
       movedBySemester[semester] = (movedBySemester[semester] ?? 0) + 1
-      // Never resolved while its semester ran; archiving doesn't change
-      // that, so it is listed for anyone checking a substitute's hours.
+      // Not resolved when it moved; moving doesn't change that, so it is
+      // listed for anyone checking a substitute's hours.
       if (data.subRequestStatus !== SubRequestStatus.NoSubstituteNeeded) {
         console.log(
           `  OPEN        ${snap.id} -> ${semester} (${data.subRequestStatus ?? 'no status'}, ${date.toISOString()})`,
@@ -187,7 +186,7 @@ async function main() {
     console.log(`  ${semester}: ${verb} ${movedBySemester[semester]}`)
   }
   console.log(
-    `  ${root.size} top-level requests: ${kept} kept for ${currentSemester} or later, ` +
+    `  ${root.size} top-level requests: ` +
       `${finished} interrupted moves finished, ${undated} undated, ` +
       `${conflicts} conflicts, ${gone} gone`,
   )

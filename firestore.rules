@@ -174,13 +174,10 @@ service cloud.firestore {
     //
     // SUBSTITUTE INSTRUCTORS REQUESTS
     //
-    // The current semester's requests are top-level; past semesters' are
-    // archived to semesters/{semesterId}/subRequests by
-    // scripts/archive-past-sub-requests.ts, since the id embeds a class id
-    // and class ids repeat every semester. The recursive match covers both,
-    // and the collection-group query portal's community-service hours make
-    // across them. TODO: write the current semester's under
-    // semesters/{semesterId} too. See README's Firestore Schema.
+    // Under semesters/{semesterId}/subRequests, since the id embeds a class
+    // id and class ids repeat every semester. The recursive match is what
+    // allows the collection-group query portal's community-service hours make
+    // across semesters.
     //
     // Keyed `${classId}---${classNumber}`. The people a request belongs to
     // read it directly: whoever filed it, the class's instructor of record,
