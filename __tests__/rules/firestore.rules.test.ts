@@ -33,6 +33,7 @@ import {
   currentSemester,
   interviewAvailabilityCollection,
   semesterCollectionPath,
+  subRequestsCollection,
 } from '../../src/lib/data/collections'
 
 /**
@@ -1236,7 +1237,7 @@ describe("subRequests - a request's own people read it; every write goes through
   ) {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(
-        doc(context.firestore(), 'subRequests', id),
+        doc(context.firestore(), subRequestsCollection, id),
         subRequest(overrides),
       )
     })
@@ -1246,14 +1247,16 @@ describe("subRequests - a request's own people read it; every write goes through
   // instructors from the class document.
   it('refuses an instructor filing a request, even for their own class', async () => {
     const db = as(UIDS.accepted, 'instructor')
-    await assertFails(setDoc(doc(db, 'subRequests', REQUEST_ID), subRequest()))
+    await assertFails(
+      setDoc(doc(db, subRequestsCollection, REQUEST_ID), subRequest()),
+    )
   })
 
   it("refuses a co-instructor filing one naming the class's instructor of record", async () => {
     const db = as(UIDS.substitute, 'instructor')
     await assertFails(
       setDoc(
-        doc(db, 'subRequests', REQUEST_ID),
+        doc(db, subRequestsCollection, REQUEST_ID),
         subRequest({ requestedByUid: UIDS.substitute }),
       ),
     )
@@ -1261,7 +1264,9 @@ describe("subRequests - a request's own people read it; every write goes through
 
   it("refuses filing a request in somebody else's name", async () => {
     const db = as(UIDS.rejected, 'instructor')
-    await assertFails(setDoc(doc(db, 'subRequests', REQUEST_ID), subRequest()))
+    await assertFails(
+      setDoc(doc(db, subRequestsCollection, REQUEST_ID), subRequest()),
+    )
   })
 
   // Editing and cancelling go through /api/subRequest too.
@@ -1269,7 +1274,7 @@ describe("subRequests - a request's own people read it; every write goes through
     await seed({ requestedByUid: UIDS.substitute })
     for (const uid of [UIDS.substitute, UIDS.accepted]) {
       const db = as(uid, 'instructor')
-      const ref = doc(db, 'subRequests', REQUEST_ID)
+      const ref = doc(db, subRequestsCollection, REQUEST_ID)
       await assertSucceeds(getDoc(ref))
       await assertFails(
         updateDoc(ref, {
@@ -1283,7 +1288,11 @@ describe("subRequests - a request's own people read it; every write goes through
 
   it('refuses the requester changing who covers it, its status or its session', async () => {
     await seed()
-    const ref = doc(as(UIDS.accepted, 'instructor'), 'subRequests', REQUEST_ID)
+    const ref = doc(
+      as(UIDS.accepted, 'instructor'),
+      subRequestsCollection,
+      REQUEST_ID,
+    )
     await assertFails(
       updateDoc(ref, {
         subInstructorId: UIDS.accepted,
@@ -1304,7 +1313,7 @@ describe("subRequests - a request's own people read it; every write goes through
     })
     const ref = doc(
       as(UIDS.substitute, 'instructor'),
-      'subRequests',
+      subRequestsCollection,
       REQUEST_ID,
     )
     await assertSucceeds(getDoc(ref))
@@ -1317,7 +1326,7 @@ describe("subRequests - a request's own people read it; every write goes through
     await seed()
     const ref = doc(
       as(UIDS.substitute, 'instructor'),
-      'subRequests',
+      subRequestsCollection,
       REQUEST_ID,
     )
     await assertFails(getDoc(ref))
@@ -1345,7 +1354,10 @@ describe("subRequests - a request's own people read it; every write goes through
       },
       'other-1---2',
     )
-    const requests = collection(as(UIDS.accepted, 'instructor'), 'subRequests')
+    const requests = collection(
+      as(UIDS.accepted, 'instructor'),
+      subRequestsCollection,
+    )
 
     await assertSucceeds(
       getDocs(query(requests, where('requestedByUid', '==', UIDS.accepted))),
@@ -1392,15 +1404,15 @@ describe("subRequests - a request's own people read it; every write goes through
     async (_, uid, role) => {
       await seed()
       const db = as(uid, role)
-      const ref = doc(db, 'subRequests', REQUEST_ID)
+      const ref = doc(db, subRequestsCollection, REQUEST_ID)
       await assertSucceeds(getDoc(ref))
-      await assertSucceeds(getDocs(collection(db, 'subRequests')))
+      await assertSucceeds(getDocs(collection(db, subRequestsCollection)))
       await assertFails(
         updateDoc(ref, { subRequestStatus: 'NoSubstituteNeeded' }),
       )
       await assertFails(deleteDoc(ref))
       await assertFails(
-        setDoc(doc(db, 'subRequests', 'class-9---1'), subRequest()),
+        setDoc(doc(db, subRequestsCollection, 'class-9---1'), subRequest()),
       )
     },
   )
@@ -1408,58 +1420,67 @@ describe("subRequests - a request's own people read it; every write goes through
   it('refuses a student or an unauthenticated user', async () => {
     await seed()
     await assertFails(
-      getDoc(doc(as(UIDS.student, 'student'), 'subRequests', REQUEST_ID)),
+      getDoc(
+        doc(as(UIDS.student, 'student'), subRequestsCollection, REQUEST_ID),
+      ),
     )
     await assertFails(
       setDoc(
-        doc(as(UIDS.student, 'student'), 'subRequests', 'student-1---1'),
+        doc(
+          as(UIDS.student, 'student'),
+          subRequestsCollection,
+          'student-1---1',
+        ),
         subRequest({ requestedByUid: UIDS.rejected }),
       ),
     )
     const anonymous = testEnv.unauthenticatedContext().firestore()
-    await assertFails(getDoc(doc(anonymous, 'subRequests', REQUEST_ID)))
+    await assertFails(getDoc(doc(anonymous, subRequestsCollection, REQUEST_ID)))
   })
 
-  // Past semesters' requests are archived under the semester by
-  // scripts/archive-past-sub-requests.ts, readable by the same people.
-  const archived = semesterCollectionPath('Spring26', 'subRequests')
+  // Past semesters' requests stay under their semester, readable by the same
+  // people.
+  const lastSemester = semesterCollectionPath('Spring26', 'subRequests')
 
-  it("lets an archived request's own people read it, and nobody else", async () => {
+  it("lets a past semester's request's own people read it, and nobody else", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(
-        doc(context.firestore(), archived, REQUEST_ID),
+        doc(context.firestore(), lastSemester, REQUEST_ID),
         subRequest({ subInstructorId: UIDS.substitute }),
       )
     })
     for (const uid of [UIDS.accepted, UIDS.substitute]) {
       await assertSucceeds(
-        getDoc(doc(as(uid, 'instructor'), archived, REQUEST_ID)),
+        getDoc(doc(as(uid, 'instructor'), lastSemester, REQUEST_ID)),
       )
     }
     await assertSucceeds(
-      getDoc(doc(as(UIDS.admin, 'admin'), archived, REQUEST_ID)),
+      getDoc(doc(as(UIDS.admin, 'admin'), lastSemester, REQUEST_ID)),
     )
     await assertFails(
-      getDoc(doc(as(UIDS.rejected, 'instructor'), archived, REQUEST_ID)),
+      getDoc(doc(as(UIDS.rejected, 'instructor'), lastSemester, REQUEST_ID)),
     )
     await assertFails(
       setDoc(
-        doc(as(UIDS.admin, 'admin'), archived, 'class-9---1'),
+        doc(as(UIDS.admin, 'admin'), lastSemester, 'class-9---1'),
         subRequest(),
       ),
     )
   })
 
   // Portal's community-service page counts a substitute's covered sessions
-  // in every semester, archived or not.
+  // in every semester.
   it('lets a substitute count their own covered sessions across semesters, and no one else', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const covered = subRequest({
         subInstructorId: UIDS.substitute,
         subRequestStatus: 'NoSubstituteNeeded',
       })
-      await setDoc(doc(context.firestore(), 'subRequests', REQUEST_ID), covered)
-      await setDoc(doc(context.firestore(), archived, REQUEST_ID), covered)
+      await setDoc(
+        doc(context.firestore(), subRequestsCollection, REQUEST_ID),
+        covered,
+      )
+      await setDoc(doc(context.firestore(), lastSemester, REQUEST_ID), covered)
     })
     const covered = (uid: string, role: string, subUid: string) =>
       getCountFromServer(

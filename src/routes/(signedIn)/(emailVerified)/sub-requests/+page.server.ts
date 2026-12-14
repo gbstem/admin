@@ -1,3 +1,4 @@
+import { resolveSemester } from '#lib/data/collections.js'
 import { subRequestService } from '#lib/server/subRequestService.js'
 import { parsePagination } from '#lib/utils.js'
 import { error } from '@sveltejs/kit'
@@ -5,6 +6,7 @@ import type { PageServerLoad } from './$types'
 
 export const load = (async ({ url, depends }) => {
   depends('app:subRequests')
+  const semesterId = resolveSemester(url.searchParams.get('semester'))
   const query = url.searchParams.get('query')
   if (query === null || query === '') {
     const { pageNum, limitVal, offsetVal } = parsePagination(url)
@@ -14,6 +16,7 @@ export const load = (async ({ url, depends }) => {
         page: pageNum,
         limit: limitVal,
         subRequests: await subRequestService.fetchSubRequests({
+          semesterId,
           course: url.searchParams.get('course'),
           limit: limitVal,
           offset: offsetVal,
@@ -34,7 +37,10 @@ export const load = (async ({ url, depends }) => {
     try {
       return {
         query,
-        subRequests: await subRequestService.searchSubRequests(query),
+        subRequests: await subRequestService.searchSubRequests(
+          semesterId,
+          query,
+        ),
       }
     } catch (err: any) {
       console.error('[Search Error] sub-requests search load:', err)

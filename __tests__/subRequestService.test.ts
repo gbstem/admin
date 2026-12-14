@@ -26,11 +26,10 @@ vi.mock('#lib/server/search.js', () => ({
   searchIndex: (...args: any[]) => mockSearchIndex(...args),
 }))
 
-import { semesterDates, subRequestsCollection } from '#lib/data/collections.js'
-import {
-  currentSemesterCutoff,
-  subRequestService,
-} from '#lib/server/subRequestService.js'
+import { subRequestService } from '#lib/server/subRequestService.js'
+
+const SEMESTER = 'Fall25'
+const page = { semesterId: SEMESTER, limit: 25, offset: 0 }
 
 const storedSubRequest = (overrides: Record<string, unknown> = {}) => ({
   classNumber: 2,
@@ -65,42 +64,25 @@ describe('subRequestService (Data Access Layer)', () => {
     })
   })
 
-  describe('currentSemesterCutoff', () => {
-    it("is the current semester's registrationsOpen date", () => {
-      expect(currentSemesterCutoff().getTime()).toBe(
-        new Date(semesterDates.registrationsOpen).getTime(),
-      )
-    })
-
-    it('precedes classesStart, so requests made before classes start show', () => {
-      expect(currentSemesterCutoff().getTime()).toBeLessThanOrEqual(
-        new Date(semesterDates.classesStart).getTime(),
-      )
-    })
-  })
-
   describe('fetchSubRequests', () => {
-    it('reads the subRequests collection', async () => {
-      await subRequestService.fetchSubRequests({ limit: 25, offset: 0 })
+    it("reads the given semester's subRequests collection", async () => {
+      await subRequestService.fetchSubRequests(page)
 
-      expect(mockCollection).toHaveBeenCalledWith(subRequestsCollection)
+      expect(mockCollection).toHaveBeenCalledWith(
+        'semesters/Fall25/subRequests',
+      )
     })
 
-    it('reads only sessions on or after registrations opened', async () => {
-      await subRequestService.fetchSubRequests({ limit: 25, offset: 0 })
+    it('reads the whole semester, with no date floor', async () => {
+      await subRequestService.fetchSubRequests(page)
 
-      expect(mockQuery.where).toHaveBeenCalledTimes(1)
-      const [field, op, value] = mockQuery.where.mock.calls[0]
-      expect(field).toBe('dateOfClass')
-      expect(op).toBe('>=')
-      expect(value).toEqual(currentSemesterCutoff())
+      expect(mockQuery.where).not.toHaveBeenCalled()
     })
 
     it('narrows to a course when one is given', async () => {
       await subRequestService.fetchSubRequests({
+        ...page,
         course: 'Scratch 1',
-        limit: 25,
-        offset: 0,
       })
 
       expect(mockQuery.where).toHaveBeenCalledWith('course', '==', 'Scratch 1')
@@ -110,9 +92,8 @@ describe('subRequestService (Data Access Layer)', () => {
       'does not filter by course for %p',
       async (course) => {
         await subRequestService.fetchSubRequests({
+          ...page,
           course,
-          limit: 25,
-          offset: 0,
         })
 
         expect(mockQuery.where).not.toHaveBeenCalledWith(
@@ -124,7 +105,11 @@ describe('subRequestService (Data Access Layer)', () => {
     )
 
     it('orders latest session first and applies the page window', async () => {
-      await subRequestService.fetchSubRequests({ limit: 10, offset: 20 })
+      await subRequestService.fetchSubRequests({
+        semesterId: SEMESTER,
+        limit: 10,
+        offset: 20,
+      })
 
       expect(mockQuery.orderBy).toHaveBeenCalledWith('dateOfClass', 'desc')
       expect(mockQuery.limit).toHaveBeenCalledWith(10)
@@ -136,10 +121,7 @@ describe('subRequestService (Data Access Layer)', () => {
         docs: [{ id: 'req-1', data: () => storedSubRequest() }],
       })
 
-      const rows = await subRequestService.fetchSubRequests({
-        limit: 25,
-        offset: 0,
-      })
+      const rows = await subRequestService.fetchSubRequests(page)
 
       expect(rows).toEqual([
         {
@@ -169,10 +151,7 @@ describe('subRequestService (Data Access Layer)', () => {
         ],
       })
 
-      const [row] = await subRequestService.fetchSubRequests({
-        limit: 25,
-        offset: 0,
-      })
+      const [row] = await subRequestService.fetchSubRequests(page)
 
       expect(row.originalInstructorUid).toBe('')
     })
@@ -180,30 +159,22 @@ describe('subRequestService (Data Access Layer)', () => {
     it('propagates a failed query so the page can report it', async () => {
       mockGet.mockRejectedValue(new Error('Firestore boom'))
 
-      await expect(
-        subRequestService.fetchSubRequests({ limit: 25, offset: 0 }),
-      ).rejects.toThrow('Firestore boom')
+      await expect(subRequestService.fetchSubRequests(page)).rejects.toThrow(
+        'Firestore boom',
+      )
     })
   })
 
   describe('searchSubRequests', () => {
-    it('searches the subRequests index with the query', async () => {
+    it("searches the given semester's sub requests with the query", async () => {
       mockSearchIndex.mockResolvedValue([])
 
-      await subRequestService.searchSubRequests('Python')
+      await subRequestService.searchSubRequests(SEMESTER, 'Python')
 
       expect(mockSearchIndex).toHaveBeenCalledWith(
-        subRequestsCollection,
+        'semesters/Fall25/subRequests',
         'Python',
       )
-    })
-
-    it('is not limited to the current semester', async () => {
-      mockSearchIndex.mockResolvedValue([])
-
-      await subRequestService.searchSubRequests('Python')
-
-      expect(mockCollection).not.toHaveBeenCalled()
     })
 
     it('uses the hit objectID as the row id', async () => {
@@ -211,7 +182,10 @@ describe('subRequestService (Data Access Layer)', () => {
         { ...storedSubRequest(), objectID: 'req-9' },
       ])
 
-      const [row] = await subRequestService.searchSubRequests('Python')
+      const [row] = await subRequestService.searchSubRequests(
+        SEMESTER,
+        'Python',
+      )
 
       expect(row.id).toBe('req-9')
     })
@@ -227,7 +201,10 @@ describe('subRequestService (Data Access Layer)', () => {
         { ...storedSubRequest({ dateOfClass }), objectID: 'req-9' },
       ])
 
-      const [row] = await subRequestService.searchSubRequests('Python')
+      const [row] = await subRequestService.searchSubRequests(
+        SEMESTER,
+        'Python',
+      )
 
       expect(row.dateOfClass).toEqual(new Date('2026-09-30T18:00:00Z'))
     })
@@ -244,7 +221,10 @@ describe('subRequestService (Data Access Layer)', () => {
           { ...storedSubRequest({ dateOfClass }), objectID: 'req-9' },
         ])
 
-        const [row] = await subRequestService.searchSubRequests('Python')
+        const [row] = await subRequestService.searchSubRequests(
+          SEMESTER,
+          'Python',
+        )
 
         expect(row.dateOfClass).toBeNull()
       },

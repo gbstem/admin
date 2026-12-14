@@ -17,7 +17,7 @@ export const resolveSemester = (semesterId: string | null | undefined) =>
   semesterId && validSemesterIds.has(semesterId) ? semesterId : currentSemester
 
 // Extracts the semester id from a `semesters/{semesterId}/{name}` path, or
-// null for collections that aren't semester-scoped (e.g. subRequests).
+// null for collections that aren't semester-scoped (e.g. users).
 export const semesterIdFromPath = (path: string): string | null =>
   path.match(/^semesters\/([^/]+)\//)?.[1] ?? null
 
@@ -56,7 +56,10 @@ export const registrationsCollection = semesterCollectionPath(
 // each semester rollover. No longer a Firestore document - see
 // src/lib/data/semesterDates.json and __tests__/collections.test.ts's format/year validation.
 export const semesterDates = semesterDatesJson
-export const subRequestsCollection = 'subRequests'
+export const subRequestsCollection = semesterCollectionPath(
+  suffix,
+  'subRequests',
+)
 
 // Stamps a `semester` field onto a document being created/overwritten so it
 // can be filtered on in the shared (cross-semester) Algolia index. Defaults
