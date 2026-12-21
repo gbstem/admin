@@ -9,7 +9,7 @@ const mockQuery = {
   get: (...args: any[]) => mockGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 
 vi.mock('#lib/server/firebase.js', () => ({
   adminDb: {
@@ -18,7 +18,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import { classFeedbackCollection } from '#lib/data/collections.js'
@@ -123,18 +123,18 @@ describe('studentFeedbackService (server Data Access Layer)', () => {
 
   describe('searchStudentFeedback', () => {
     it('searches the class feedback index', async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await studentFeedbackService.searchStudentFeedback('Ada')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(
+      expect(mockSearchCollection).toHaveBeenCalledWith(
         classFeedbackCollection,
         'Ada',
       )
     })
 
     it('maps hits to feedback rows', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedFeedback(), objectID: 'fb-9' },
       ])
 
@@ -145,7 +145,7 @@ describe('studentFeedbackService (server Data Access Layer)', () => {
     })
 
     it('propagates a failed search so the page can report it', async () => {
-      mockSearchIndex.mockRejectedValue(new Error('search boom'))
+      mockSearchCollection.mockRejectedValue(new Error('search boom'))
 
       await expect(
         studentFeedbackService.searchStudentFeedback('Ada'),

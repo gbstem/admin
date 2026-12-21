@@ -9,7 +9,7 @@ const mockQuery = {
   get: (...args: any[]) => mockGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 const mockToDateSafe = vi.fn<(...args: any[]) => any>((ts) =>
   ts && typeof ts.toDate === 'function' ? ts.toDate() : ts,
 )
@@ -32,7 +32,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import { registrationService } from '#lib/server/registrationService.js'
@@ -211,18 +211,18 @@ describe('registrationService (server Data Access Layer)', () => {
 
   describe('searchRegistrations', () => {
     it('searches the semester registrations index', async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await registrationService.searchRegistrations('Fall26', 'Ada')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(
+      expect(mockSearchCollection).toHaveBeenCalledWith(
         'semesters/Fall26/registrations',
         'Ada',
       )
     })
 
     it('maps hits to registration rows', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedRegistration(), objectID: 'reg-9' },
       ])
 
@@ -239,7 +239,7 @@ describe('registrationService (server Data Access Layer)', () => {
     // account's current address and none of the one stored on the
     // registration, which is only an audit record.
     it("shows the parent account's current address, not the stored one", async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedRegistration(), objectID: 'parent-uid-2' },
       ])
 
@@ -254,7 +254,7 @@ describe('registrationService (server Data Access Layer)', () => {
     })
 
     it('propagates a failed search so the page can report it', async () => {
-      mockSearchIndex.mockRejectedValue(new Error('search boom'))
+      mockSearchCollection.mockRejectedValue(new Error('search boom'))
 
       await expect(
         registrationService.searchRegistrations('Fall26', 'Ada'),

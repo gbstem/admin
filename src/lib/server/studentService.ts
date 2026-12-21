@@ -8,7 +8,7 @@ import {
   toRegistrationRow,
   type AdminRegistrationRow,
 } from '#lib/server/registrationService.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import type { Query, QueryDocumentSnapshot } from 'firebase-admin/firestore'
 
 /**
@@ -122,7 +122,7 @@ export const studentService = {
 
   /** Full-text search over registrations. */
   async searchStudents(query: string): Promise<AdminStudentRow[]> {
-    const hits = await searchIndex<StudentSearchHit>(
+    const hits = await searchCollection<StudentSearchHit>(
       registrationsCollection,
       query,
     )

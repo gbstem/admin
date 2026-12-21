@@ -3,7 +3,7 @@ import { semesterCollectionPath, withSemester } from '#lib/data/collections.js'
 import { applicationEditedFields } from '#lib/helpers/editApplicationForm.js'
 import { resolveAccountEmails } from '#lib/server/accountEmails.js'
 import { adminDb, toDateSafe } from '#lib/server/firebase.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import { error } from '@sveltejs/kit'
 import type {
   DocumentSnapshot,
@@ -215,7 +215,10 @@ export const applicationService = {
       'decisions',
     )
 
-    const hits = await searchIndex<ApplicationSearchHit>(collectionName, query)
+    const hits = await searchCollection<ApplicationSearchHit>(
+      collectionName,
+      query,
+    )
     const [decisions, emails] = await Promise.all([
       fetchDecisions(
         decisionsCollectionName,

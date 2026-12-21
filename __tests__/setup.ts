@@ -44,14 +44,10 @@ vi.mock('$app/env/private', () => ({
   FIREBASE_CLIENT_EMAIL: 'clientEmail',
   FIREBASE_PRIVATE_KEY: 'privateKey',
   SENDGRID_API_TOKEN: 'sgToken',
-  ALGOLIA_APP_ID: 'algoliaApp',
-  ALGOLIA_PRIVATE_KEY: 'algoliaKey',
   FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST,
   FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST,
   // Vitest throws when code reads a name a mock doesn't define, so every
   // private env name src/ imports is listed, even if only as undefined.
-  USE_LOCAL_SEARCH: undefined,
-  VITE_USE_LOCAL_SEARCH: undefined,
   CRON_SECRET: undefined,
   E2E_INTERVIEWS_END: undefined,
 }))

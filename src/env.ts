@@ -19,11 +19,6 @@ export const variables = defineEnvVars({
   FIREBASE_CLIENT_EMAIL: { static: true },
   FIREBASE_PRIVATE_KEY: { static: true },
   FIREBASE_PROJECT_ID: { static: true },
-  // 'true' searches Firestore directly instead of Algolia.
-  USE_LOCAL_SEARCH: { schema: optional },
-  VITE_USE_LOCAL_SEARCH: { schema: optional },
-  ALGOLIA_APP_ID: { static: true },
-  ALGOLIA_PRIVATE_KEY: { static: true },
   PUBLIC_FIREBASE_API_KEY: { public: true, static: true },
   PUBLIC_FIREBASE_APP_ID: { public: true, static: true },
   PUBLIC_FIREBASE_AUTH_DOMAIN: { public: true, static: true },

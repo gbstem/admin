@@ -20,7 +20,6 @@ This project relies on several key modern web technologies:
 - **[Tailwind CSS](https://tailwindcss.com/)**: A utility-first CSS framework packed with classes that can be composed to build any design, directly in your markup.
 - **[Firebase](https://firebase.google.com/)**: Client-side SDK used for interacting with the database (Cloud Firestore) and Firebase Authentication.
 - **[Firebase Admin SDK](https://firebase.google.com/docs/admin)**: Node.js SDK used for server-side management tasks, backend hooks, and admin-level database operations.
-- **[Algolia Search](https://www.algolia.com/)**: Integrated search client (`algoliasearch`) used for indexing and searching portal entries efficiently.
 - **[SendGrid](https://sendgrid.com/)**: Transactional email service used to send system notifications, confirmations, and reminders.
 - **[Vitest](https://vitest.dev/) & [Testing Library](https://testing-library.com/)**: Our unit test runner. It reuses `vite.config.js`, so tests compile Svelte and TypeScript exactly the way the app does. See [Writing unit tests](#writing-unit-tests).
 - **[SvelteKit Superforms](https://superforms.rocks/)**: Form state management library for SvelteKit, used to handle form loading states, bindings, validation, and progressive enhancement.
@@ -212,7 +211,7 @@ The course catalog works the same way. [`courses.json`](src/lib/data/courses.jso
 
 So two files are copied by hand across repos at a rollover, and both are copied — never retyped, never edited in the destination.
 
-Every semesterized document also carries a `semester` field (e.g. `"Spring26"`), stamped on write via the `withSemester(...)` helper in `collections.ts`. This lets the shared, cross-semester Algolia index for each collection type (one index total, covering every semester) filter results down to a single semester.
+Every semesterized document also carries a `semester` field (e.g. `"Spring26"`), stamped on write via the `withSemester(...)` helper in `collections.ts`. This way a document still says which semester it belongs to when it's read apart from its collection path, such as in a collection-group query.
 
 Within Firestore, all user identifiers should be `uid`s, not email addresses. Users can change their email address, but their `uid` is a stable identifier. This is also important for security and privacy reasons: it makes it harder for users to impersonate other users, harder to probe our backends to identify our users, and prevents users from being identified by client-side loaded data or re-identified after account deletion (except through secured audit logs). As of August 2026, we're in the process of migrating all our storage to this best practice.
 
@@ -367,7 +366,7 @@ Admin-gated routes may keep a `uid` parameter — there, the role gate is the au
 
 ## Adding a New Semester
 
-Transitioning gbSTEM to a new semester (e.g., from `Spring26` to `Fall26`) is a small, code-only change: no Firestore console work at all, no index creation, and no Algolia or security rules changes, since those are keyed by collection type rather than per-semester (see [Firestore Schema](#firestore-schema) above).
+Transitioning gbSTEM to a new semester (e.g., from `Spring26` to `Fall26`) is a small, code-only change: no Firestore console work at all, no index creation, and no security rules changes, since those are keyed by collection type rather than per-semester (see [Firestore Schema](#firestore-schema) above).
 
 **Four repos are involved**, because this repo holds the single source of truth for two files the others copy: [`semesterDates.json`](src/lib/data/semesterDates.json) (the semester's key dates) and [`courses.json`](src/lib/data/courses.json) (the course catalog). The repos are **admin** (where you edit both), **portal**, **website** (the public marketing site, which reads the dates to decide whether registration and instructor applications are open, and to print them on the home page and FAQ, and keeps the catalog to prove every course it advertises), and **curriculum** (which needs the catalog so its pages and gbSTEM's offerings stay in step). Each destination holds a _verbatim copy_ — same JSON, just a different path — so the sites can never advertise different dates or different courses. Copy, don't retype:
 

@@ -9,7 +9,7 @@ const mockQuery = {
   get: (...args: any[]) => mockGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 
 const mockGetUsers = vi.fn()
 
@@ -23,7 +23,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import { subRequestService } from '#lib/server/subRequestService.js'
@@ -167,18 +167,18 @@ describe('subRequestService (Data Access Layer)', () => {
 
   describe('searchSubRequests', () => {
     it("searches the given semester's sub requests with the query", async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await subRequestService.searchSubRequests(SEMESTER, 'Python')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(
+      expect(mockSearchCollection).toHaveBeenCalledWith(
         'semesters/Fall25/subRequests',
         'Python',
       )
     })
 
     it('uses the hit objectID as the row id', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedSubRequest(), objectID: 'req-9' },
       ])
 
@@ -190,14 +190,14 @@ describe('subRequestService (Data Access Layer)', () => {
       expect(row.id).toBe('req-9')
     })
 
-    // Search hits don't carry Firestore Timestamps: the local fallback hands
-    // back Dates, and an Algolia record holds whatever its sync serialized.
+    // Search hits don't carry Firestore Timestamps: searchCollection hands
+    // back Dates. The conversion also accepts epoch numbers and ISO strings.
     it.each([
       ['a Date', new Date('2026-09-30T18:00:00Z')],
       ['an epoch number', Date.parse('2026-09-30T18:00:00Z')],
       ['an ISO string', '2026-09-30T18:00:00Z'],
     ])('reads a session date given as %s', async (_label, dateOfClass) => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedSubRequest({ dateOfClass }), objectID: 'req-9' },
       ])
 
@@ -217,7 +217,7 @@ describe('subRequestService (Data Access Layer)', () => {
     ])(
       'gives a null session date when it is %s',
       async (_label, dateOfClass) => {
-        mockSearchIndex.mockResolvedValue([
+        mockSearchCollection.mockResolvedValue([
           { ...storedSubRequest({ dateOfClass }), objectID: 'req-9' },
         ])
 

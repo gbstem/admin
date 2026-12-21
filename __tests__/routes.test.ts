@@ -64,16 +64,6 @@ vi.mock('lodash-es', () => ({
   at: (array: any[], index: number) => array[index],
 }))
 
-// Mock algoliasearch
-const mockSearchSingleIndex = vi.fn(async () => ({ hits: [] }))
-vi.mock('algoliasearch', () => {
-  return {
-    algoliasearch: vi.fn(() => ({
-      searchSingleIndex: mockSearchSingleIndex,
-    })),
-  }
-})
-
 // Mock firebase-admin
 // vi.hoisted because the #lib/server/firebase.js mock below hands these to
 // the routes as soon as they are imported.
@@ -392,12 +382,10 @@ describe('applications route', () => {
     })
   })
 
-  // `searchIndex()` (src/lib/server/search.ts) always uses its local
-  // Firestore-backed fallback under Vitest (NODE_ENV=test), never the real
-  // Algolia client - so the search branch's catch block is only reachable
-  // by making the local fallback's own `adminDb...get()` call fail, not by
-  // rejecting the (unused-in-tests) Algolia mock.
-  it('throws a 500 when the local fallback search fails', async () => {
+  // `searchCollection()` (src/lib/server/search.ts) reads the collection
+  // with `adminDb...get()`, so making that call fail reaches the search
+  // branch's catch block.
+  it('throws a 500 when the search fails', async () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(
@@ -427,10 +415,8 @@ describe('classes route', () => {
     })
   })
 
-  // See the applications-route comment above: searchIndex() always runs its
-  // local Firestore fallback under Vitest, so the search branch's catch is
-  // reached via the same adminDb...get() failure, not an Algolia rejection.
-  it('throws a 500 when the local fallback search fails', async () => {
+  // See the applications-route comment above.
+  it('throws a 500 when the search fails', async () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?query=test')
       await expect(

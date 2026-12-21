@@ -18,12 +18,12 @@ const currentSemesterName =
   currentSemester
 
 // Table assertions here follow a navigation that re-runs the page's server
-// load. CI has no Algolia credentials, so `searchIndex` falls back to the local
-// search in src/lib/server/search.ts, which reads the entire applications
-// collection and then fetches each hit's decision document. This is headroom
-// for that round trip; `submitSearch`'s own URL assertion (cypress/support/
-// commands.ts) needs the same headroom for the same reason -- SvelteKit
-// doesn't update the URL until that same load resolves -- and now carries it.
+// load. Search (`searchCollection` in src/lib/server/search.ts) reads the
+// entire applications collection and then fetches each hit's decision
+// document. This is headroom for that round trip; `submitSearch`'s own URL
+// assertion (cypress/support/commands.ts) needs the same headroom for the
+// same reason -- SvelteKit doesn't update the URL until that same load
+// resolves -- and now carries it.
 const TABLE_TIMEOUT = 30000
 
 /** The seeded applicants the decision tests act on - see scripts/seedLib.ts. */
@@ -296,9 +296,8 @@ describe('Section D: Instructor Applications Management', () => {
     // does, whereas the Mark Lewis half asserts on his row *after* deciding,
     // and a decided applicant drops out of the search results.
     //
-    // A first name rather than a full one: without Algolia configured the
-    // search falls back to matching the term against individual field values,
-    // and no field holds "Mary Johnson".
+    // A first name rather than a full one: search matches the term against
+    // individual field values, and no field holds "Mary Johnson".
     cy.submitSearch('Mary')
     cy.contains('tr', 'Mary Johnson').within(() => {
       cy.get('input[type="checkbox"]').check({ force: true })

@@ -61,8 +61,9 @@ export const subRequestsCollection = semesterCollectionPath(
   'subRequests',
 )
 
-// Stamps a `semester` field onto a document being created/overwritten so it
-// can be filtered on in the shared (cross-semester) Algolia index. Defaults
+// Stamps a `semester` field onto a document being created/overwritten, so a
+// document still says which semester it belongs to once it is read apart
+// from its collection path (e.g. in a collection-group query). Defaults
 // to the current semester; pass an explicit semesterId when writing to a
 // past semester's collection (e.g. editing a document opened via
 // CollectionFilter). Additive and harmless if omitted at a write site.

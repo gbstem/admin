@@ -14,7 +14,7 @@ const mockClassesQuery = {
   get: (...args: any[]) => mockClassesGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 const mockToDateSafe = vi.fn<(...args: any[]) => any>((ts) =>
   ts && typeof ts.toDate === 'function' ? ts.toDate() : ts,
 )
@@ -32,7 +32,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import {
@@ -207,18 +207,18 @@ describe('studentService (server Data Access Layer)', () => {
 
   describe('searchStudents', () => {
     it('searches the registrations index', async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await studentService.searchStudents('Ada')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(
+      expect(mockSearchCollection).toHaveBeenCalledWith(
         registrationsCollection,
         'Ada',
       )
     })
 
     it('maps hits to registration rows', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedRegistration(), objectID: 'reg-9' },
       ])
 
@@ -229,7 +229,7 @@ describe('studentService (server Data Access Layer)', () => {
     })
 
     it('propagates a failed search so the page can report it', async () => {
-      mockSearchIndex.mockRejectedValue(new Error('search boom'))
+      mockSearchCollection.mockRejectedValue(new Error('search boom'))
 
       await expect(studentService.searchStudents('Ada')).rejects.toThrow(
         'search boom',
@@ -240,7 +240,7 @@ describe('studentService (server Data Access Layer)', () => {
   // Same row as the registrations page: the parent account's current
   // address, never the one stored on the registration.
   it("shows the parent account's current address, not the stored one", async () => {
-    mockSearchIndex.mockResolvedValue([
+    mockSearchCollection.mockResolvedValue([
       {
         ...storedRegistration({
           personal: {

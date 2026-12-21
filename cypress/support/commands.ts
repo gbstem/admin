@@ -109,7 +109,7 @@ Cypress.Commands.add('waitForFormHydration', (selector = 'form') => {
 // the node it resolved when the command started, the replaced node keeps only
 // the final keystroke, and the form submits that. CI caught this submitting
 // `query=d` for a typed "David" -- and a single letter matches nearly every
-// record, since the local search fallback substring-matches every field, so the
+// record, since search substring-matches every field, so the
 // filter assertions failed in a way that looked like a slow load but never
 // resolved no matter how long the timeout.
 //
@@ -120,8 +120,8 @@ Cypress.Commands.add('waitForFormHydration', (selector = 'form') => {
 // default: SvelteKit's client router only updates the URL/history *after*
 // the destination route's `load()` resolves, and `goto()` here re-runs the
 // same page load that pages like applications.cy.ts give 30s of headroom to
-// elsewhere (see its TABLE_TIMEOUT comment) -- CI has no Algolia credentials,
-// so that load falls back to a full-collection local search. Without this,
+// elsewhere (see its TABLE_TIMEOUT comment) -- that load runs a
+// full-collection search. Without this,
 // the URL check can time out on a plain slow load and get misread as the
 // typing race above, which it isn't.
 const SEARCH_URL_TIMEOUT = 30000
