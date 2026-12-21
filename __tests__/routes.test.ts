@@ -674,6 +674,22 @@ describe('sub-requests route', () => {
     expect(res).toHaveProperty('subRequests')
   })
 
+  it('queries the requested past semester when ?semester= is a known id', async () => {
+    const url = new URL('http://localhost/?semester=Fall25')
+    await subRequestsLoad({ url, depends: vi.fn() } as any)
+    expect(mockAdminDb.collection).toHaveBeenCalledWith(
+      'semesters/Fall25/subRequests',
+    )
+  })
+
+  it('falls back to the current semester when ?semester= is unknown', async () => {
+    const url = new URL('http://localhost/?semester=NotASemester')
+    await subRequestsLoad({ url, depends: vi.fn() } as any)
+    expect(mockAdminDb.collection).toHaveBeenCalledWith(
+      `semesters/${currentSemester}/subRequests`,
+    )
+  })
+
   it('throws a 500 when the database query fails', async () => {
     await withRejectedCollectionGet(async () => {
       const url = new URL('http://localhost/?filter=Scratch')

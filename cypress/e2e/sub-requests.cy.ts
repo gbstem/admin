@@ -1,4 +1,17 @@
+import {
+  currentSemester,
+  semesterCollectionPath,
+} from '../../src/lib/data/collections'
+import collectionsList from '../../src/lib/data/collectionsList.json'
 import { expectCellInColumn } from '../support/utils'
+
+// Derived from collectionsList.json, which lists the newest semester first, so
+// this spec needs no edit at a rollover.
+const semesterName = (id: string) =>
+  collectionsList.find((sem) => sem.id === id)?.name ?? id
+const currentSemesterName = semesterName(currentSemester)
+const lastSemester = collectionsList[1].id
+const lastSemesterName = semesterName(lastSemester)
 
 describe('Section J: Substitute Requests Log', () => {
   beforeEach(() => {
@@ -176,5 +189,70 @@ describe('Section J: Substitute Requests Log', () => {
     // Click Close inside the dialog
     cy.contains('button', 'Close').click()
     cy.get('[role="dialog"]').should('not.exist')
+  })
+
+  it('Test Case 19b: Browse And Search A Past Semester', () => {
+    // A request from last semester, under that semester as portal files it.
+    // Same session id as a seeded one: class ids repeat every semester, and
+    // the semester in the path is what keeps the two apart.
+    const pastRequestPath = `${semesterCollectionPath(lastSemester, 'subRequests')}/sub-req-fake-1`
+    cy.task('mergeFirestoreDoc', {
+      docPath: pastRequestPath,
+      data: {
+        classNumber: 7,
+        course: 'Scratch 2',
+        dateOfClass: new Date('2026-04-02T22:00:00Z'),
+        originalInstructorUid: 'instructor-fake-3',
+        subInstructorId: '',
+        subInstructorFirstName: '',
+        subRequestStatus: 'open',
+        link: 'https://zoom.us/j/123456789',
+        notes: 'Spring break travel.',
+        semester: lastSemester,
+      },
+    })
+    // Reloaded so the table includes the planted request in the semester it
+    // belongs to, and nowhere else.
+    cy.reload()
+
+    cy.get('select[name="collection"]').should('have.value', currentSemester)
+    cy.get('table', { timeout: 10000 }).should(($table) => {
+      expect($table)
+        .to.contain('Python 1, Class #')
+        .and.not.to.contain('Scratch 2, Class #7')
+    })
+
+    // Last semester shows only its own request...
+    cy.get('select[name="collection"]').select(lastSemesterName)
+    cy.location('search').should('include', `semester=${lastSemester}`)
+    cy.get('table', { timeout: 10000 }).should(($table) => {
+      expect($table).to.contain('Scratch 2, Class #7')
+      expect($table.find('tbody tr')).to.have.length(1)
+    })
+    expectCellInColumn(
+      cy.contains('tr', 'Scratch 2, Class #7'),
+      'Original Instructor Email',
+      'instructor-fake-3@gbstem.org',
+    )
+
+    // ...and search stays within it: this semester's matching requests are
+    // left out.
+    cy.submitSearch('Scratch')
+    cy.location('search').should('include', `semester=${lastSemester}`)
+    cy.get('table', { timeout: 10000 }).should(($table) => {
+      expect($table).to.contain('Scratch 2, Class #7')
+      expect($table.find('tbody tr')).to.have.length(1)
+    })
+
+    // Back to this semester: its requests again, and not last semester's.
+    cy.contains('button', 'Clear').click()
+    cy.get('select[name="collection"]').select(currentSemesterName)
+    cy.get('table', { timeout: 10000 }).should(($table) => {
+      expect($table)
+        .to.contain('Python 1, Class #')
+        .and.not.to.contain('Scratch 2, Class #7')
+    })
+
+    cy.task('deleteFirestoreDoc', pastRequestPath)
   })
 })
