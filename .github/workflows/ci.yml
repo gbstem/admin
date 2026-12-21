@@ -81,10 +81,12 @@ jobs:
           node-version: '26'
           cache: yarn
 
+      # The Firebase CLI below is installed unpinned, so this tracks the JDK its
+      # latest release needs: firebase-tools 16 refuses anything before Java 25.
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - run: yarn install --immutable
 
