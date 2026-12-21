@@ -218,9 +218,6 @@ export async function seedEmulator(): Promise<void> {
     ...collectionsList.map(({ id }) =>
       semesterCollectionPath(id, 'subRequests'),
     ),
-    // The top level, where requests lived before they moved under their
-    // semester (see scripts/archive-past-sub-requests.ts).
-    'subRequests',
   ]
   for (const collectionName of collectionsToClear) {
     await deleteCollection(collectionName)

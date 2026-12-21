@@ -206,18 +206,6 @@ A handful of collections are **not** semester-scoped and live at the top level: 
 
 `subRequests` needs its semester more than most: a request's id embeds its class id, and class ids repeat every semester (`${uid}-${n}`), so two semesters' requests for the same class and session would otherwise collide. The one reader that wants every semester, portal's community-service hours, counts across them with a collection-group query.
 
-> [!IMPORTANT]
-> Until the Fall 2026 semester ended, the current semester's sub requests were written to a top-level `subRequests` collection and moved under their semester after each rollover. Once admin and portal are both deployed writing under the semester (after Fall 2026's last class on Dec 20), move whatever is still at the top level. Dry run, then the real run, keeping both logs:
->
-> ```bash
-> npx tsx scripts/archive-past-sub-requests.ts --production --dry-run | tee ../backfill-logs/archive-past-sub-requests-final-dry.log
-> npx tsx scripts/archive-past-sub-requests.ts --production | tee ../backfill-logs/archive-past-sub-requests-final.log
-> ```
->
-> It should end with `0 undated, 0 conflicts`, and a re-run should report `0 top-level requests`.
->
-> TODO: once that run is done, delete this note and the script (see its header).
-
 The current semester's key dates (`classesStart`, `registrationsDue`, etc.) aren't in Firestore at all — every read site only ever needs the _current_ semester's dates, never a past one, so they're static data in [`semesterDates.json`](src/lib/data/semesterDates.json), re-exported as `semesterDates` from `collections.ts`. `__tests__/collections.test.ts` validates every field is a well-formed `MM/DD/YY` date whose year matches `currentSemester`. `interviewsStart`/`interviewsEnd` are the interview window: the first and last days (inclusive, in New York time) applicants can book an interview or paint their availability, and the only weeks the availability grids offer, and the last day is the latest an invited applicant is asked to schedule by. Read a date from this file through `#lib/shared/gbstemTime` (`gbstemMidnight`, `parseGbstemDateTime`), never `new Date('09/20/26')`, which lands on midnight in whatever zone the code runs in. The portal and website repos each keep a verbatim copy of this same file (see [Adding a New Semester](#adding-a-new-semester) for the paths and the copy step).
 
 The course catalog works the same way. [`courses.json`](src/lib/data/courses.json) lists every course gbSTEM offers, in both halves of the year — `id` (its page on curriculum.gbstem.org, and a **case-sensitive** URL segment), `track`, `name` (the display string, and the exact value stored on class, registration and application documents), and `semester`. `data/index.ts` slices it to the current half using `currentSemester`, not the wall clock, so the catalog and the collection paths can't disagree. Portal keeps a verbatim copy and builds every curriculum link from it as `/{track}/{id}`; the curriculum repo keeps one too, where `__tests__/courses.test.ts` fails if the catalog and its `tracks.ts` stop agreeing about which courses exist. The website keeps a copy as well, but reads it only from a test: its URLs are editorial, so `__tests__/courses.test.tsx` checks each course against a hand-written map of where the public site advertises it, which is what catches a course that families can register for in the portal but that gbstem.org never mentions.
