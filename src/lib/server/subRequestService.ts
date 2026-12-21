@@ -2,7 +2,7 @@ import { toDateOrNull } from '#lib/shared/timestamps.js'
 import { semesterCollectionPath } from '#lib/data/collections.js'
 import { resolveAccountEmails } from '#lib/server/accountEmails.js'
 import { adminDb } from '#lib/server/firebase.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import type { DocumentData, Query } from 'firebase-admin/firestore'
 
 /** A sub request as the admin sub-requests log shows it. */
@@ -118,7 +118,7 @@ export const subRequestService = {
     semesterId: string,
     query: string,
   ): Promise<AdminSubRequest[]> {
-    const hits = await searchIndex<DocumentData>(
+    const hits = await searchCollection<DocumentData>(
       semesterCollectionPath(semesterId, 'subRequests'),
       query,
     )

@@ -9,7 +9,7 @@ const mockQuery = {
   get: (...args: any[]) => mockGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 
 const mockGetUsers = vi.fn()
 
@@ -33,7 +33,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import { classesCollection } from '#lib/data/collections.js'
@@ -138,15 +138,18 @@ describe('classService (server Data Access Layer)', () => {
 
   describe('searchClasses', () => {
     it('searches the classes index', async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await classService.searchClasses('Python')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(classesCollection, 'Python')
+      expect(mockSearchCollection).toHaveBeenCalledWith(
+        classesCollection,
+        'Python',
+      )
     })
 
     it('maps hits to class rows', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         { ...storedClass(), objectID: 'class-9' },
       ])
 
@@ -157,7 +160,7 @@ describe('classService (server Data Access Layer)', () => {
     })
 
     it('propagates a failed search so the page can report it', async () => {
-      mockSearchIndex.mockRejectedValue(new Error('search boom'))
+      mockSearchCollection.mockRejectedValue(new Error('search boom'))
 
       await expect(classService.searchClasses('Python')).rejects.toThrow(
         'search boom',

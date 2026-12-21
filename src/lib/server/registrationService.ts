@@ -3,7 +3,7 @@ import { semesterCollectionPath, withSemester } from '#lib/data/collections.js'
 import { registrationEditedFields } from '#lib/helpers/editRegistrationForm.js'
 import { resolveRegistrationParentEmails } from '#lib/server/accountEmails.js'
 import { adminDb, toDateSafe } from '#lib/server/firebase.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import { error } from '@sveltejs/kit'
 import type { Query, QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import type { z } from 'zod'
@@ -146,7 +146,10 @@ export const registrationService = {
     query: string,
   ): Promise<AdminRegistrationRow[]> {
     const collectionName = semesterCollectionPath(semesterId, 'registrations')
-    const hits = await searchIndex<RegistrationSearchHit>(collectionName, query)
+    const hits = await searchCollection<RegistrationSearchHit>(
+      collectionName,
+      query,
+    )
     const emails = await resolveRegistrationParentEmails(
       hits.map((hit) => hit.objectID),
     )

@@ -12,7 +12,7 @@ const mockQuery = {
   get: (...args: any[]) => mockGet(...args),
 }
 const mockCollection = vi.fn()
-const mockSearchIndex = vi.fn()
+const mockSearchCollection = vi.fn()
 const mockToDateSafe = vi.fn<(...args: any[]) => any>((ts) =>
   ts && typeof ts.toDate === 'function' ? ts.toDate() : ts,
 )
@@ -35,7 +35,7 @@ vi.mock('#lib/server/firebase.js', () => ({
 }))
 
 vi.mock('#lib/server/search.js', () => ({
-  searchIndex: (...args: any[]) => mockSearchIndex(...args),
+  searchCollection: (...args: any[]) => mockSearchCollection(...args),
 }))
 
 import { applicationService } from '#lib/server/applicationService.js'
@@ -255,18 +255,18 @@ describe('applicationService (server Data Access Layer)', () => {
 
   describe('searchApplications', () => {
     it('searches the semester applications index', async () => {
-      mockSearchIndex.mockResolvedValue([])
+      mockSearchCollection.mockResolvedValue([])
 
       await applicationService.searchApplications('Fall26', 'Ada')
 
-      expect(mockSearchIndex).toHaveBeenCalledWith(
+      expect(mockSearchCollection).toHaveBeenCalledWith(
         'semesters/Fall26/applications',
         'Ada',
       )
     })
 
     it('attaches decisions only for decided hits', async () => {
-      mockSearchIndex.mockResolvedValue([
+      mockSearchCollection.mockResolvedValue([
         {
           ...storedApplication({
             meta: { uid: 'uid-1', decided: true, submitted: true },
@@ -290,7 +290,7 @@ describe('applicationService (server Data Access Layer)', () => {
     })
 
     it('propagates a failed search so the page can report it', async () => {
-      mockSearchIndex.mockRejectedValue(new Error('search boom'))
+      mockSearchCollection.mockRejectedValue(new Error('search boom'))
 
       await expect(
         applicationService.searchApplications('Fall26', 'Ada'),

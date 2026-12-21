@@ -1,6 +1,6 @@
 import { instructorFeedbackCollection } from '#lib/data/collections.js'
 import { adminDb } from '#lib/server/firebase.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import type { Query, QueryDocumentSnapshot } from 'firebase-admin/firestore'
 
 interface StoredInstructorFeedback {
@@ -100,7 +100,7 @@ export const instructorFeedbackService = {
   async searchInstructorFeedback(
     query: string,
   ): Promise<AdminInstructorFeedbackRow[]> {
-    const hits = await searchIndex<StoredInstructorFeedback>(
+    const hits = await searchCollection<StoredInstructorFeedback>(
       instructorFeedbackCollection,
       query,
     )

@@ -9,7 +9,7 @@ import { computeUpdatedClassStatuses } from '#lib/helpers/classStatuses.js'
 import { classEditedFields } from '#lib/helpers/editClassForm.js'
 import { resolveAccountEmails } from '#lib/server/accountEmails.js'
 import { adminDb } from '#lib/server/firebase.js'
-import { searchIndex } from '#lib/server/search.js'
+import { searchCollection } from '#lib/server/search.js'
 import { formatClassTimes } from '#lib/utils.js'
 import { error } from '@sveltejs/kit'
 import type { Query, QueryDocumentSnapshot } from 'firebase-admin/firestore'
@@ -126,7 +126,10 @@ export const classService = {
 
   /** Full-text search over classes. */
   async searchClasses(query: string): Promise<AdminClassRow[]> {
-    const hits = await searchIndex<ClassSearchHit>(classesCollection, query)
+    const hits = await searchCollection<ClassSearchHit>(
+      classesCollection,
+      query,
+    )
     const emails = await resolveAccountEmails(
       hits.map((hit) => hit.instructorUid).filter(Boolean),
     )
